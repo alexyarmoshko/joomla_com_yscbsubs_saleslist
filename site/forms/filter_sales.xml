@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<form>
+    <fields name="filter">
+        <field
+            name="plan_ids"
+            type="list"
+            label="COM_YSCBSUBS_SALESLIST_FIELD_PLANS_LABEL"
+            multiple="true"
+            layout="joomla.form.field.list-fancy-select"
+        />
+
+        <field
+            name="period_from"
+            type="calendar"
+            label="COM_YSCBSUBS_SALESLIST_FIELD_PERIOD_FROM_LABEL"
+            format="%Y-%m-%d"
+            showtime="false"
+            filter="string"
+        />
+
+        <field
+            name="period_to"
+            type="calendar"
+            label="COM_YSCBSUBS_SALESLIST_FIELD_PERIOD_TO_LABEL"
+            format="%Y-%m-%d"
+            showtime="false"
+            filter="string"
+        />
+    </fields>
+</form>

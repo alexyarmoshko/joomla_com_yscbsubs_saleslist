@@ -14,12 +14,28 @@
 
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Router\Route;
 
 /** @var \YakShaver\Component\YsCbSubsSalesList\Site\View\Sales\HtmlView $this */
 
 $dateFormat       = Text::_('DATE_FORMAT_LC4');
 $noValue          = Text::_('COM_YSCBSUBS_SALESLIST_VALUE_NONE');
 $labelColumnCount = $this->showEmail ? 4 : 3;
+$listOrder        = (string) $this->state->get('list.ordering', 'm.payment_date');
+$listDirection    = (string) $this->state->get('list.direction', 'ASC');
+
+HTMLHelper::_('searchtools.form', '#adminForm');
+
+$clearUrl         = Route::_('index.php?' . http_build_query([
+    'option' => 'com_yscbsubs_saleslist',
+    'view' => 'sales',
+    'Itemid' => $this->itemId,
+    'filter' => [
+        'plan_ids' => '',
+        'period_from' => '',
+        'period_to' => '',
+    ],
+]));
 
 // The plan set named in the caption is derived from the rows themselves, so it states
 // what the table actually shows rather than what was configured.
@@ -32,6 +48,40 @@ foreach ($this->items as $row) {
 }
 ?>
 <div class="com-yscbsubs-saleslist">
+    <form
+        action="<?php echo Route::_('index.php?option=com_yscbsubs_saleslist&view=sales&Itemid=' . $this->itemId); ?>"
+        method="get"
+        name="adminForm"
+        id="adminForm"
+    >
+        <input type="hidden" name="option" value="com_yscbsubs_saleslist">
+        <input type="hidden" name="view" value="sales">
+        <?php if ($this->itemId > 0) : ?>
+            <input type="hidden" name="Itemid" value="<?php echo $this->itemId; ?>">
+        <?php endif; ?>
+
+        <?php if ($this->filterForm !== null) : ?>
+            <div class="row align-items-end mb-3">
+                <div class="col-lg-4">
+                    <?php echo $this->filterForm->renderField('plan_ids', 'filter'); ?>
+                </div>
+                <div class="col-md-4 col-lg-3">
+                    <?php echo $this->filterForm->renderField('period_from', 'filter'); ?>
+                </div>
+                <div class="col-md-4 col-lg-3">
+                    <?php echo $this->filterForm->renderField('period_to', 'filter'); ?>
+                </div>
+                <div class="col-md-4 col-lg-2 mb-3">
+                    <button type="submit" class="btn btn-primary">
+                        <?php echo $this->escape(Text::_('COM_YSCBSUBS_SALESLIST_FILTER_APPLY')); ?>
+                    </button>
+                    <a class="btn btn-secondary mt-1" href="<?php echo $clearUrl; ?>">
+                        <?php echo $this->escape(Text::_('JSEARCH_FILTER_CLEAR')); ?>
+                    </a>
+                </div>
+            </div>
+        <?php endif; ?>
+
     <?php if ($this->periodRejected) : ?>
         <?php // The error itself is already enqueued; nothing is rendered in its place. ?>
     <?php elseif ($this->items === []) : ?>
@@ -48,22 +98,44 @@ foreach ($this->items as $row) {
                         $this->periodLabel
                     )); ?>
                     <?php echo $this->escape(Text::_('COM_YSCBSUBS_SALESLIST_CAPTION_COMPLETED_ONLY')); ?>
-                    <?php echo $this->escape(Text::sprintf(
-                        'COM_YSCBSUBS_SALESLIST_CAPTION_COUNT',
-                        \count($this->items)
-                    )); ?>
+                    <?php if ($this->isPaginated) : ?>
+                        <?php echo $this->escape(Text::sprintf(
+                            'COM_YSCBSUBS_SALESLIST_CAPTION_PAGE_COUNT',
+                            \count($this->items),
+                            $this->total
+                        )); ?>
+                    <?php else : ?>
+                        <?php echo $this->escape(Text::sprintf(
+                            'COM_YSCBSUBS_SALESLIST_CAPTION_COUNT',
+                            \count($this->items)
+                        )); ?>
+                    <?php endif; ?>
                 </caption>
                 <thead>
                     <tr>
-                        <th scope="col"><?php echo $this->escape(Text::_('COM_YSCBSUBS_SALESLIST_HEADING_PERSON')); ?></th>
+                        <th scope="col">
+                            <?php echo HTMLHelper::_('searchtools.sort', 'COM_YSCBSUBS_SALESLIST_HEADING_PERSON', 'u.name', $listDirection, $listOrder); ?>
+                        </th>
                         <?php if ($this->showEmail) : ?>
-                            <th scope="col"><?php echo $this->escape(Text::_('COM_YSCBSUBS_SALESLIST_HEADING_EMAIL')); ?></th>
+                            <th scope="col">
+                                <?php echo HTMLHelper::_('searchtools.sort', 'COM_YSCBSUBS_SALESLIST_HEADING_EMAIL', 'u.email', $listDirection, $listOrder); ?>
+                            </th>
                         <?php endif; ?>
-                        <th scope="col"><?php echo $this->escape(Text::_('COM_YSCBSUBS_SALESLIST_HEADING_ITEM')); ?></th>
-                        <th scope="col"><?php echo $this->escape(Text::_('COM_YSCBSUBS_SALESLIST_HEADING_ARTNUM')); ?></th>
-                        <th scope="col"><?php echo $this->escape(Text::_('COM_YSCBSUBS_SALESLIST_HEADING_PAID')); ?></th>
-                        <th scope="col"><?php echo $this->escape(Text::_('COM_YSCBSUBS_SALESLIST_HEADING_DATE')); ?></th>
-                        <th scope="col"><?php echo $this->escape(Text::_('COM_YSCBSUBS_SALESLIST_HEADING_INVOICE')); ?></th>
+                        <th scope="col">
+                            <?php echo HTMLHelper::_('searchtools.sort', 'COM_YSCBSUBS_SALESLIST_HEADING_ITEM', 'pi.description', $listDirection, $listOrder); ?>
+                        </th>
+                        <th scope="col">
+                            <?php echo HTMLHelper::_('searchtools.sort', 'COM_YSCBSUBS_SALESLIST_HEADING_ARTNUM', 'pi.artnum', $listDirection, $listOrder); ?>
+                        </th>
+                        <th scope="col">
+                            <?php echo HTMLHelper::_('searchtools.sort', 'COM_YSCBSUBS_SALESLIST_HEADING_PAID', 'm.amount', $listDirection, $listOrder); ?>
+                        </th>
+                        <th scope="col">
+                            <?php echo HTMLHelper::_('searchtools.sort', 'COM_YSCBSUBS_SALESLIST_HEADING_DATE', 'm.payment_date', $listDirection, $listOrder); ?>
+                        </th>
+                        <th scope="col">
+                            <?php echo HTMLHelper::_('searchtools.sort', 'COM_YSCBSUBS_SALESLIST_HEADING_INVOICE', 'b.invoice', $listDirection, $listOrder); ?>
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
@@ -140,7 +212,9 @@ foreach ($this->items as $row) {
                             <tr class="table-secondary fw-semibold">
                                 <th scope="row" colspan="<?php echo $labelColumnCount; ?>">
                                     <?php echo $this->escape(Text::sprintf(
-                                        'COM_YSCBSUBS_SALESLIST_SUBTOTAL',
+                                        $this->isPaginated
+                                            ? 'COM_YSCBSUBS_SALESLIST_PAGE_SUBTOTAL'
+                                            : 'COM_YSCBSUBS_SALESLIST_SUBTOTAL',
                                         $displayPlanName
                                     )); ?>
                                 </th>
@@ -162,7 +236,11 @@ foreach ($this->items as $row) {
                 <tfoot>
                     <tr class="table-dark fw-bold">
                         <th scope="row" colspan="<?php echo $labelColumnCount; ?>">
-                            <?php echo $this->escape(Text::_('COM_YSCBSUBS_SALESLIST_GRAND_TOTAL')); ?>
+                            <?php echo $this->escape(Text::_(
+                                $this->isPaginated
+                                    ? 'COM_YSCBSUBS_SALESLIST_PAGE_TOTAL'
+                                    : 'COM_YSCBSUBS_SALESLIST_GRAND_TOTAL'
+                            )); ?>
                         </th>
                         <td>
                             <?php foreach ($this->totals['grand'] as $currency => $amount) : ?>
@@ -178,5 +256,10 @@ foreach ($this->items as $row) {
                 </tfoot>
             </table>
         </div>
+        <?php if ($this->pagination !== null) : ?>
+            <?php echo str_replace('&amp;amp;', '&amp;', $this->pagination->getListFooter()); ?>
+        <?php endif; ?>
     <?php endif; ?>
+
+    </form>
 </div>

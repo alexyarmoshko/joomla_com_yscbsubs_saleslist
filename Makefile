@@ -23,6 +23,7 @@ PACKAGE_FILES := \
 	admin/language/en-GB/com_yscbsubs_saleslist.sys.ini \
 	admin/services/provider.php \
 	admin/src/Extension/YsCbSubsSalesListComponent.php \
+	site/forms/filter_sales.xml \
 	site/language/en-GB/com_yscbsubs_saleslist.ini \
 	site/src/Controller/DisplayController.php \
 	site/src/Helper/OptionsHelper.php \

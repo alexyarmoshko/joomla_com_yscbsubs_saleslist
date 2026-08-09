@@ -17,9 +17,12 @@ namespace YakShaver\Component\YsCbSubsSalesList\Site\Model;
 \defined('_JEXEC') or die;
 
 use Joomla\CMS\Factory;
+use Joomla\CMS\Form\Field\ListField;
 use Joomla\CMS\Language\Text;
-use Joomla\CMS\MVC\Model\BaseDatabaseModel;
+use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
+use Joomla\CMS\MVC\Model\ListModel;
 use Joomla\Database\ParameterType;
+use Joomla\Database\QueryInterface;
 use Joomla\Registry\Registry;
 use YakShaver\Component\YsCbSubsSalesList\Site\Helper\OptionsHelper;
 
@@ -31,7 +34,7 @@ use YakShaver\Component\YsCbSubsSalesList\Site\Helper\OptionsHelper;
  * see docs/yscbsubs_saleslist_adr.md, "Offer only published plans, and report only
  * completed sales".
  */
-class SalesModel extends BaseDatabaseModel
+class SalesModel extends ListModel
 {
     /**
      * Merchandise records that are neither cancelled nor refunded.
@@ -48,29 +51,166 @@ class SalesModel extends BaseDatabaseModel
     private const PAYMENT_STATUS_COMPLETED = 'Completed';
 
     /**
-     * The rows to report.
+     * Database columns the viewer may sort within each plan group.
      *
-     * Returns an empty array when the menu item names no plans, so a half-configured
-     * menu item shows "no plans selected" rather than the entire sales history.
-     *
-     * @return  array  Row objects, each carrying a decoded `planoptions` array.
-     *
-     * @throws  \InvalidArgumentException  When the configured period cannot be interpreted.
+     * @var  array<int, string>
      */
-    public function getItems(): array
-    {
-        $params  = Factory::getApplication()->getParams();
-        $planIds = $this->getPlanIds($params);
+    private const SORT_COLUMNS = [
+        'u.name',
+        'u.email',
+        'pi.description',
+        'pi.artnum',
+        'm.amount',
+        'm.payment_date',
+        'b.invoice',
+    ];
 
-        if ($planIds === []) {
-            return [];
+    /**
+     * Constructor.
+     *
+     * @param   array                 $config   Model configuration.
+     * @param   ?MVCFactoryInterface  $factory  MVC factory.
+     */
+    public function __construct($config = [], ?MVCFactoryInterface $factory = null)
+    {
+        if (empty($config['filter_fields'])) {
+            $config['filter_fields'] = array_merge(
+                ['plan_ids', 'period_from', 'period_to'],
+                self::SORT_COLUMNS
+            );
         }
+
+        parent::__construct($config, $factory);
+    }
+
+    /**
+     * Populate list state, then constrain viewer filters to the menu item.
+     *
+     * @param   string  $ordering   Default ordering column.
+     * @param   string  $direction  Default ordering direction.
+     *
+     * @return  void
+     */
+    protected function populateState($ordering = 'm.payment_date', $direction = 'ASC'): void
+    {
+        $app = Factory::getApplication();
+
+        // Keep saved list state separate for each report menu item. Direct requests
+        // without an Itemid share the safe, separately constrained `.0` context.
+        $this->context .= '.' . $app->getInput()->getInt('Itemid');
+
+        parent::populateState($ordering, $direction);
+
+        // Joomla's pagination footer submits the legacy `limit` field even when
+        // this list already has modern `list` state in the session.
+        $input = $app->getInput();
+
+        if ($input->get('limit', null, 'raw') !== null) {
+            $limit = max(0, $input->getInt('limit'));
+            $list  = (array) $app->getUserState($this->context . '.list', []);
+
+            $list['limit'] = $limit;
+
+            $this->setState('list.limit', $limit);
+            $app->setUserState('global.list.limit', $limit);
+            $app->setUserState($this->context . '.list', $list);
+        }
+
+        $startName = $input->get('limitstart', null, 'raw') !== null ? 'limitstart' : 'start';
+
+        if ($input->get($startName, null, 'raw') !== null) {
+            $limit = (int) $this->state->get('list.limit', 0);
+            $start = max(0, $input->getInt($startName));
+
+            $this->setState('list.start', $limit > 0 ? (int) floor($start / $limit) * $limit : 0);
+        }
+
+        $params     = $app->getParams();
+        $allowedIds = $this->getPlanIds($params);
+        $selected   = $this->state->get('filter.plan_ids');
+
+        if ($selected === null || $selected === '' || $selected === []) {
+            $selectedIds = $allowedIds;
+        } else {
+            $selectedIds = array_values(array_intersect($allowedIds, $this->normalisePlanIds($selected)));
+        }
+
+        $this->setState('filter.plan_ids', $selectedIds);
+
+        foreach (['period_from', 'period_to'] as $name) {
+            $value = trim((string) $this->state->get('filter.' . $name, ''));
+
+            if ($value === '') {
+                $value = trim((string) $params->get($name, ''));
+            }
+
+            $this->setState('filter.' . $name, $value);
+        }
+    }
+
+    /**
+     * Include viewer filters in Joomla's list cache key.
+     *
+     * @param   string  $id  Existing cache-key suffix.
+     *
+     * @return  string
+     */
+    protected function getStoreId($id = '')
+    {
+        $id .= ':' . implode(',', (array) $this->getState('filter.plan_ids', []));
+        $id .= ':' . (string) $this->getState('filter.period_from', '');
+        $id .= ':' . (string) $this->getState('filter.period_to', '');
+
+        return parent::getStoreId($id);
+    }
+
+    /**
+     * Build the viewer filter form from the effective state and allowed plans.
+     *
+     * @param   array  $data      Form data.
+     * @param   bool   $loadData  Whether to load model state.
+     *
+     * @return  \Joomla\CMS\Form\Form|null
+     */
+    public function getFilterForm($data = [], $loadData = true)
+    {
+        $form = parent::getFilterForm($data, $loadData);
+
+        if ($form === null) {
+            return null;
+        }
+
+        $form->setValue('plan_ids', 'filter', $this->getState('filter.plan_ids', []));
+        $form->setValue('period_from', 'filter', $this->getState('filter.period_from', ''));
+        $form->setValue('period_to', 'filter', $this->getState('filter.period_to', ''));
+
+        $field = $form->getField('plan_ids', 'filter');
+
+        if ($field instanceof ListField) {
+            foreach ($this->getAllowedPlanOptions() as $value => $label) {
+                $field->addOption($label, ['value' => (string) $value]);
+            }
+        }
+
+        return $form;
+    }
+
+    /**
+     * Build the filtered, ordered sales query used by Joomla's list model.
+     *
+     * @return  QueryInterface
+     *
+     * @throws  \InvalidArgumentException  When the effective period cannot be interpreted.
+     */
+    protected function getListQuery(): QueryInterface
+    {
+        $planIds = (array) $this->getState('filter.plan_ids', []);
 
         // Both boundaries are computed here rather than in SQL: the database session
         // clock is not guaranteed to be the clock payment_date is stored on, so NOW()
         // and friends would compare against a different timezone. See the ADR entry
         // "Compare dates against UTC computed in PHP, never SQL NOW()".
-        [$from, $to] = $this->getPeriodBounds($params);
+        [$from, $to] = $this->getPeriodBounds();
 
         $db    = $this->getDatabase();
         $query = $db->getQuery(true);
@@ -137,7 +277,13 @@ class SalesModel extends BaseDatabaseModel
             $db->quoteName('u.id') . ' = ' . $db->quoteName('m.user_id')
         );
 
-        $query->whereIn($db->quoteName('m.plan_id'), $planIds);
+        if ($planIds === []) {
+            // A half-configured menu item or an invalid requested subset must never
+            // fall through to the full sales history.
+            $query->where('1 = 0');
+        } else {
+            $query->whereIn($db->quoteName('m.plan_id'), $planIds);
+        }
 
         // Fixed, not configurable. `b.payment_status` compares a column from a
         // LEFT-joined table, so this also excludes merchandise records with no payment
@@ -160,20 +306,42 @@ class SalesModel extends BaseDatabaseModel
                 ->bind(':to', $to, ParameterType::STRING);
         }
 
-        // The trailing `m.id` is not decoration: it makes the order total. Plan ordering
-        // keeps each item's rows contiguous so the layout can group them in one pass.
+        $orderColumn = (string) $this->getState('list.ordering', 'm.payment_date');
+        $orderDirection = strtoupper((string) $this->getState('list.direction', 'ASC'));
+
+        if (!\in_array($orderColumn, self::SORT_COLUMNS, true)) {
+            $orderColumn = 'm.payment_date';
+        }
+
+        if (!\in_array($orderDirection, ['ASC', 'DESC'], true)) {
+            $orderDirection = 'ASC';
+        }
+
+        // Plan order stays primary so the layout's contiguous groups remain valid.
+        // The viewer's selected column sorts only within each plan. The trailing id
+        // makes pagination stable when two rows share the same selected value.
         $query->order(
             [
                 $db->quoteName('p.ordering') . ' ASC',
                 $db->quoteName('p.name') . ' ASC',
-                $db->quoteName('m.payment_date') . ' ASC',
+                $db->quoteName($orderColumn) . ' ' . $orderDirection,
                 $db->quoteName('m.id') . ' ASC',
             ]
         );
 
-        $db->setQuery($query);
+        return $query;
+    }
 
-        $rows = $db->loadObjectList();
+    /**
+     * The current page of sales, with CBSubs option JSON resolved for display.
+     *
+     * @return  array  Row objects, each carrying `planoptions` and `optionlines`.
+     *
+     * @throws  \InvalidArgumentException  When the effective period cannot be interpreted.
+     */
+    public function getItems(): array
+    {
+        $rows = parent::getItems();
 
         if (!\is_array($rows)) {
             return [];
@@ -203,8 +371,18 @@ class SalesModel extends BaseDatabaseModel
      */
     private function getPlanIds(Registry $params): array
     {
-        $configured = $params->get('plan_ids', []);
+        return $this->normalisePlanIds($params->get('plan_ids', []));
+    }
 
+    /**
+     * Positive integer plan ids, deduplicated in their configured order.
+     *
+     * @param   mixed  $configured  Scalar or array form value.
+     *
+     * @return  array<int, int>
+     */
+    private function normalisePlanIds($configured): array
+    {
         if (!\is_array($configured)) {
             $configured = $configured === '' || $configured === null ? [] : [$configured];
         }
@@ -223,6 +401,46 @@ class SalesModel extends BaseDatabaseModel
     }
 
     /**
+     * Labels for only the plans stored on the active menu item.
+     *
+     * @return  array<int, string>  Plan id to display label.
+     */
+    private function getAllowedPlanOptions(): array
+    {
+        $planIds = $this->getPlanIds(Factory::getApplication()->getParams());
+
+        if ($planIds === []) {
+            return [];
+        }
+
+        $db    = $this->getDatabase();
+        $query = $db->getQuery(true)
+            ->select([$db->quoteName('id'), $db->quoteName('name')])
+            ->from($db->quoteName('#__cbsubs_plans'))
+            ->whereIn($db->quoteName('id'), $planIds)
+            ->order([$db->quoteName('ordering') . ' ASC', $db->quoteName('name') . ' ASC']);
+
+        $db->setQuery($query);
+
+        $existing = $db->loadObjectList('id');
+        $options  = [];
+
+        if (\is_array($existing)) {
+            foreach ($existing as $id => $plan) {
+                $options[(int) $id] = (string) $plan->name;
+            }
+        }
+
+        foreach ($planIds as $planId) {
+            if (!isset($options[$planId])) {
+                $options[$planId] = Text::_('COM_YSCBSUBS_SALESLIST_PLAN_DELETED') . ' #' . $planId;
+            }
+        }
+
+        return $options;
+    }
+
+    /**
      * The period as two bound values, or null on an unbounded side.
      *
      * Both parameters are **inclusive dates**, which is how an administrator reads a
@@ -231,20 +449,39 @@ class SalesModel extends BaseDatabaseModel
      * 23:59:59 matters because payment dates carry a real time, and a 23:59:59 bound
      * would silently lose anything in the final second.
      *
-     * @param   Registry  $params  The merged component and menu item parameters.
-     *
      * @return  array{0: ?string, 1: ?string}  [from, to] as `Y-m-d H:i:s` UTC, or null.
      *
      * @throws  \InvalidArgumentException  When a boundary cannot be parsed or the two are reversed.
      */
-    private function getPeriodBounds(Registry $params): array
+    private function getPeriodBounds(): array
     {
-        $rawFrom = trim((string) $params->get('period_from', ''));
-        $rawTo   = trim((string) $params->get('period_to', ''));
+        $params      = Factory::getApplication()->getParams();
+        $allowedFrom = trim((string) $params->get('period_from', ''));
+        $allowedTo   = trim((string) $params->get('period_to', ''));
+        $rawFrom     = trim((string) $this->getState('filter.period_from', ''));
+        $rawTo       = trim((string) $this->getState('filter.period_to', ''));
+
+        // Validate every configured and requested value before lexical comparison.
+        foreach ([$allowedFrom, $allowedTo, $rawFrom, $rawTo] as $boundary) {
+            if ($boundary !== '') {
+                $this->toUtcMidnight($boundary);
+            }
+        }
+
+        if ($allowedFrom !== '' && ($rawFrom === '' || $rawFrom < $allowedFrom)) {
+            $rawFrom = $allowedFrom;
+        }
+
+        if ($allowedTo !== '' && ($rawTo === '' || $rawTo > $allowedTo)) {
+            $rawTo = $allowedTo;
+        }
 
         if ($rawFrom !== '' && $rawTo !== '' && $rawTo < $rawFrom) {
             throw new \InvalidArgumentException(Text::_('COM_YSCBSUBS_SALESLIST_ERROR_BAD_PERIOD'));
         }
+
+        $this->setState('filter.period_from', $rawFrom);
+        $this->setState('filter.period_to', $rawTo);
 
         $from = $rawFrom === '' ? null : $this->toUtcMidnight($rawFrom)->format('Y-m-d H:i:s');
         $to   = $rawTo === '' ? null : $this->toUtcMidnight($rawTo)->modify('+1 day')->format('Y-m-d H:i:s');

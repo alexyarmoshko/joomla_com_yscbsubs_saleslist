@@ -13,6 +13,7 @@
     <namespace path="src">YakShaver\Component\YsCbSubsSalesList</namespace>
 
     <files folder="site">
+        <folder>forms</folder>
         <folder>src</folder>
         <folder>tmpl</folder>
         <folder>language</folder>

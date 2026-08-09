@@ -83,6 +83,11 @@ on a routed request.
 Granting a group access later means adding that group to the level under **Users →
 Access Levels**. Nothing about the component changes.
 
+On the report page, viewers can narrow those configured plans and dates, clear the
+filters back to the menu-item defaults, page through the result, and sort each column
+within its plan group. Viewer input cannot add a plan or widen either date boundary.
+When a result spans pages, subtotals and the final total are explicitly page totals.
+
 ## Known behaviour worth knowing before it surprises you
 
 **Re-saving a menu item after its plans are unpublished silently empties its plan

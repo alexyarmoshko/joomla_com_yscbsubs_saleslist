@@ -19,9 +19,12 @@ namespace YakShaver\Component\YsCbSubsSalesList\Site\View\Sales;
 use Joomla\CMS\Access\Exception\NotAllowed;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
+use Joomla\CMS\Form\Form;
 use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\MVC\View\GenericDataException;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
+use Joomla\CMS\Pagination\Pagination;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Registry\Registry;
@@ -38,6 +41,48 @@ class HtmlView extends BaseHtmlView
      * @var  array
      */
     protected array $items = [];
+
+    /**
+     * Viewer filter form.
+     *
+     * @var  ?Form
+     */
+    protected ?Form $filterForm = null;
+
+    /**
+     * Pagination for the filtered result.
+     *
+     * @var  ?Pagination
+     */
+    protected ?Pagination $pagination = null;
+
+    /**
+     * Current list and filter state.
+     *
+     * @var  Registry
+     */
+    protected Registry $state;
+
+    /**
+     * Total filtered rows before pagination.
+     *
+     * @var  int
+     */
+    protected int $total = 0;
+
+    /**
+     * Whether the filtered result spans more than the current page.
+     *
+     * @var  bool
+     */
+    protected bool $isPaginated = false;
+
+    /**
+     * Active menu item id, preserved by the GET filter form.
+     *
+     * @var  int
+     */
+    protected int $itemId = 0;
 
     /**
      * Per-plan and grand totals, each accumulated by currency.
@@ -101,6 +146,12 @@ class HtmlView extends BaseHtmlView
 
         try {
             $this->items = $model->getItems();
+
+            if (\count($errors = $model->getErrors())) {
+                throw new GenericDataException(implode("\n", $errors), 500);
+            }
+
+            $this->pagination = $model->getPagination();
         } catch (\InvalidArgumentException $e) {
             // A misconfigured period is an administrator's mistake, not a failure of the
             // page: say so and render no table rather than replacing the site with an
@@ -111,6 +162,11 @@ class HtmlView extends BaseHtmlView
             $app->enqueueMessage($e->getMessage(), 'error');
         }
 
+        $this->state       = $model->getState();
+        $this->filterForm  = $model->getFilterForm();
+        $this->total       = $this->pagination?->total ?? 0;
+        $this->isPaginated = $this->total > \count($this->items);
+        $this->itemId      = $app->getInput()->getInt('Itemid');
         $this->totals      = OptionsHelper::totals($this->items);
         $this->showEmail   = (bool) $this->params->get('show_email', 0);
         $this->periodLabel = $this->buildPeriodLabel();
@@ -172,8 +228,8 @@ class HtmlView extends BaseHtmlView
      */
     private function buildPeriodLabel(): string
     {
-        $from = $this->formatBoundary((string) $this->params->get('period_from', ''));
-        $to   = $this->formatBoundary((string) $this->params->get('period_to', ''));
+        $from = $this->formatBoundary((string) $this->state->get('filter.period_from', ''));
+        $to   = $this->formatBoundary((string) $this->state->get('filter.period_to', ''));
 
         if ($from !== '' && $to !== '') {
             return Text::sprintf('COM_YSCBSUBS_SALESLIST_PERIOD_BETWEEN', $from, $to);
