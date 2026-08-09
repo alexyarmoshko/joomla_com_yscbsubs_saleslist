@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<metadata>
+    <layout title="COM_YSCBSUBS_SALESLIST_VIEW_SALES_TITLE" option="COM_YSCBSUBS_SALESLIST_VIEW_SALES_OPTION">
+        <message><![CDATA[COM_YSCBSUBS_SALESLIST_VIEW_SALES_DESC]]></message>
+    </layout>
+
+    <fields name="params">
+        <fieldset name="basic" label="COM_YSCBSUBS_SALESLIST_FIELDSET_REPORT_OPTIONS">
+            <!--
+                Only currently published merchandise plans are offered. Retired plans are
+                typically unpublished rather than deleted, so a menu item created now keeps
+                working after a rollover — but re-saving it afterwards silently empties this
+                selection, because a form field can only offer options its query returns.
+                See README.md and docs/yscbsubs_saleslist_adr.md.
+            -->
+            <field
+                name="plan_ids"
+                type="sql"
+                label="COM_YSCBSUBS_SALESLIST_FIELD_PLANS_LABEL"
+                description="COM_YSCBSUBS_SALESLIST_FIELD_PLANS_DESC"
+                multiple="true"
+                layout="joomla.form.field.list-fancy-select"
+                required="true"
+                query="SELECT id AS value, name AS text FROM #__cbsubs_plans
+                        WHERE item_type = 'merchandise' AND published = 1
+                        ORDER BY ordering ASC"
+                key_field="value"
+                value_field="text"
+            />
+
+            <!--
+                Both boundaries are inclusive dates; an empty one means unbounded.
+
+                `translateformat` is deliberately NOT set. Setting it makes CalendarField
+                discard the explicit format below in favour of DATE_FORMAT_CALENDAR_DATE,
+                and store through DATE_FORMAT_FILTER_DATE — two translatable keys. The
+                model requires exactly `Y-m-d` and rejects anything else, so the stored
+                shape must not depend on what a language pack happens to define.
+            -->
+            <field
+                name="period_from"
+                type="calendar"
+                label="COM_YSCBSUBS_SALESLIST_FIELD_PERIOD_FROM_LABEL"
+                description="COM_YSCBSUBS_SALESLIST_FIELD_PERIOD_FROM_DESC"
+                format="%Y-%m-%d"
+                showtime="false"
+                filter="string"
+            />
+
+            <field
+                name="period_to"
+                type="calendar"
+                label="COM_YSCBSUBS_SALESLIST_FIELD_PERIOD_TO_LABEL"
+                description="COM_YSCBSUBS_SALESLIST_FIELD_PERIOD_TO_DESC"
+                format="%Y-%m-%d"
+                showtime="false"
+                filter="string"
+            />
+
+            <field
+                name="show_email"
+                type="list"
+                label="COM_YSCBSUBS_SALESLIST_FIELD_SHOW_EMAIL_LABEL"
+                description="COM_YSCBSUBS_SALESLIST_FIELD_SHOW_EMAIL_DESC"
+                default=""
+            >
+                <option value="">JGLOBAL_USE_GLOBAL</option>
+                <option value="0">JNO</option>
+                <option value="1">JYES</option>
+            </field>
+        </fieldset>
+    </fields>
+</metadata>

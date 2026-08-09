@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="component" method="upgrade">
+    <name>com_yscbsubs_saleslist</name>
+    <author>Yak Shaver</author>
+    <creationDate>2026-08</creationDate>
+    <copyright>(C) 2026 Yak Shaver https://www.kayakshaver.com</copyright>
+    <license>GNU General Public License version 2 or later</license>
+    <authorEmail>me@kayakshaver.com</authorEmail>
+    <authorUrl>https://www.kayakshaver.com</authorUrl>
+    <version>1.0.0</version>
+    <description>COM_YSCBSUBS_SALESLIST_XML_DESCRIPTION</description>
+
+    <namespace path="src">YakShaver\Component\YsCbSubsSalesList</namespace>
+
+    <files folder="site">
+        <folder>src</folder>
+        <folder>tmpl</folder>
+        <folder>language</folder>
+    </files>
+
+    <languages folder="site/language">
+        <language tag="en-GB">en-GB/com_yscbsubs_saleslist.ini</language>
+    </languages>
+
+    <administration>
+        <files folder="admin">
+            <folder>services</folder>
+            <folder>src</folder>
+            <folder>language</folder>
+            <filename>access.xml</filename>
+            <filename>config.xml</filename>
+        </files>
+
+        <languages folder="admin/language">
+            <language tag="en-GB">en-GB/com_yscbsubs_saleslist.ini</language>
+            <language tag="en-GB">en-GB/com_yscbsubs_saleslist.sys.ini</language>
+        </languages>
+    </administration>
+
+    <updateservers>
+        <server type="extension" name="YakShaver CBSubs Sales List Updates">
+            https://raw.githubusercontent.com/alexyarmoshko/joomla_update_system/refs/heads/main/manifests/com_yscbsubs_saleslist.update.xml</server>
+    </updateservers>
+</extension>

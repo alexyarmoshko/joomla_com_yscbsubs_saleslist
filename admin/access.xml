@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<access component="com_yscbsubs_saleslist">
+    <!--
+        Only the standard pair that governs who may edit this component's own Options.
+        Who may READ the report is a view access level, not a permission - see
+        docs/yscbsubs_saleslist_adr.md, "Enforce access with view access levels, not a
+        permission action". No custom action exists here and none should be added.
+    -->
+    <section name="component">
+        <action name="core.admin" title="JACTION_ADMIN" />
+        <action name="core.options" title="JACTION_OPTIONS" />
+    </section>
+</access>

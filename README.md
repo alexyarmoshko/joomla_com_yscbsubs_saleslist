@@ -1,0 +1,151 @@
+# YakShaver CBSubs Sales List
+
+A Joomla 5 site component that shows what has been bought through Community Builder
+Paid Subscriptions ("CBSubs") merchandise plans: which plan, which options the buyer
+chose, who bought it, what they paid, and when.
+
+CBSubs' own listing lives in the administrator, needs an administrator login, shows
+every merchandise record ever sold with no useful filtering, and renders the buyer's
+chosen options as a raw blob. This component puts the same information on an ordinary
+front-end page, scoped by menu item and restricted to a view access level, so a trusted
+non-administrator can read it.
+
+The report covers **completed, paid sales only**, and its plan picker offers **only
+currently published plans**. It is an operational view of the season or campaign in
+progress — what has been ordered, in which sizes and colours — rather than a financial
+archive.
+
+## Requirements
+
+- Joomla 5.4 or newer
+- PHP 8.1 or newer
+- Community Builder with CB Paid Subscriptions installed
+
+The component reads the `#__cbsubs_*` tables directly. It links against no Community
+Builder code and includes no CB file, which is what keeps a CB upgrade from breaking
+it. It creates no database tables of its own and writes nothing: every query is a
+`SELECT`.
+
+## Installing
+
+Install the ZIP through **System → Install → Extensions**. The manifest declares
+`method="upgrade"`, so installing the same or a newer version again upgrades in place.
+
+## Configuring
+
+Three things must be set, and two of them must agree.
+
+### 1. Choose the view access level
+
+Pick an existing level whose groups match who should see sales figures, or create one
+under **Users → Access Levels** and tick the groups it should cover. That is the only
+place group membership enters this, and the same place it is managed for every other
+item on the site.
+
+Two things about that screen catch people out:
+
+- **A level is an OR-list of groups, and group membership is inherited down the tree.**
+  Ticking a group silently grants the level to every group nested beneath it — tick
+  "Registered" and you have granted it to the whole site. Tick the specific groups you
+  mean.
+- **Super Users are not implicitly in any level.** An administrator testing the report
+  while logged in as a Super User gets the access-denied page unless their group is
+  ticked too, which reads like a broken component rather than a correct refusal.
+
+### 2. Set the component's Options
+
+**System → Global Configuration → YakShaver CBSubs Sales List → Options**, field
+"Access Level to view the report". Set it to the level chosen above.
+
+This is the **floor**, enforced on every request however it arrives. It exists because
+Joomla core enforces a menu item's Access level only when the request carries the
+matching `Itemid`; a request to `index.php?option=com_yscbsubs_saleslist&view=sales`
+with no `Itemid` passes core untouched, and this is what covers it.
+
+The same tab carries an optional email-address column, off by default, and an optional
+map from plan option keys to nicer column headings.
+
+### 3. Create the menu item
+
+**Menus → (a restricted menu) → New**, Menu Item Type **Merchandise Sales List**. On
+the Options tab choose the plans and set the period; both dates are inclusive, and an
+empty one means unbounded on that side.
+
+Then set the item's **Access** field, on the right-hand panel, **to the same level
+chosen in step 1**. This is what hides the link from everyone else and what core checks
+on a routed request.
+
+> **The component's Options and every menu item must name the same view access level.**
+> They are deliberately separate controls. A menu item set more permissively than the
+> component's floor shows a link that then refuses the visitor — confusing rather than
+> dangerous, but wrong.
+
+Granting a group access later means adding that group to the level under **Users →
+Access Levels**. Nothing about the component changes.
+
+## Known behaviour worth knowing before it surprises you
+
+**Re-saving a menu item after its plans are unpublished silently empties its plan
+selection.** A menu item created now keeps working after its plans are retired, because
+Joomla stores the selected plan ids on the item and the query filters `m.plan_id`
+without consulting the plan's published state. But a form field can only offer options
+its query returns, so opening and saving that item after a rollover drops the selection.
+Expect it, and re-pick the plans, or leave the old item alone.
+
+**Retired seasons are out of scope by construction.** Plans are normally unpublished
+rather than deleted, and the picker offers only published ones, so on a site with
+several past seasons most merchandise records cannot be reached at all. If that becomes
+a nuisance, the fix is to widen the picker's query — a decision to take deliberately,
+not a bug to patch around.
+
+**Some records are excluded and the page says so.** Cancelled and refunded merchandise
+records, and records with no payment recorded against them, never appear at any setting.
+The table carries a caption stating this, so nobody reconciles it against a bank
+statement and concludes it is wrong.
+
+## Uninstalling
+
+Uninstall from **Extensions → Manage**. Every `#__cbsubs_*` table is left untouched —
+the component owns no tables and deletes none. Uninstalling does remove the component's
+Options, including which access level may read the report, so note that level first.
+View access levels themselves live in `#__viewlevels` and belong to the site: they and
+every group membership survive an uninstall and reinstall.
+
+## Building
+
+Packages are built from an explicit file list with a deterministic packager, so a
+release can be rebuilt from its tag and still hash to the `sha256` its update descriptor
+claims. `make` runs under a POSIX shell; on Windows use Git Bash specifically, not the
+`bash.exe` on the system path, which is the WSL launcher.
+
+```bash
+make info
+```
+
+Shows the extension name, the version read from the manifest, and the package paths.
+
+```bash
+make lint
+```
+
+Checks the syntax of every packaged PHP file and the well-formedness of every packaged
+XML file plus the update descriptor. Expect exactly `lint: ok`. This is the only
+automated gate; there is no test suite.
+
+```bash
+make dist_dev
+```
+
+Builds a development package under `installation/dev/`, stripping the `<updateservers>`
+block so a test install does not register an update server pointing at a release that
+does not exist. It prints the archive's entry count, byte size and `sha256`. If it warns
+that the packager is missing, stop: the package is being built by `zip` and is not
+reproducible.
+
+`make release` tags the current version and `make dist_release` builds the published
+package from that tag. Do not run them during development — a tag is not something a
+rerun undoes.
+
+## Licence
+
+GNU General Public License version 2 or later. See [LICENSE](LICENSE).

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config>
+    <fieldset name="component" label="COM_YSCBSUBS_SALESLIST_CONFIG_COMPONENT_LABEL">
+        <!--
+            The floor enforced on every request, however it arrives. Core only checks a
+            menu item's Access when the request carries the matching Itemid, so this must
+            be set to the same level as every menu item pointing at the report.
+            Renaming this field makes the view compare against no level and refuse
+            everyone - see docs/execution_plan.md, "Interfaces and Dependencies".
+        -->
+        <field
+            name="access"
+            type="accesslevel"
+            label="COM_YSCBSUBS_SALESLIST_CONFIG_ACCESS_LABEL"
+            description="COM_YSCBSUBS_SALESLIST_CONFIG_ACCESS_DESC"
+        />
+
+        <field
+            name="show_email"
+            type="radio"
+            layout="joomla.form.field.radio.switcher"
+            label="COM_YSCBSUBS_SALESLIST_CONFIG_SHOW_EMAIL_LABEL"
+            description="COM_YSCBSUBS_SALESLIST_CONFIG_SHOW_EMAIL_DESC"
+            default="0"
+        >
+            <option value="0">JNO</option>
+            <option value="1">JYES</option>
+        </field>
+
+        <!--
+            Children are defined inline rather than in a separate form XML file: a
+            separate file would be another entry to remember in PACKAGE_FILES.
+        -->
+        <field
+            name="option_labels"
+            type="subform"
+            label="COM_YSCBSUBS_SALESLIST_CONFIG_OPTION_LABELS_LABEL"
+            description="COM_YSCBSUBS_SALESLIST_CONFIG_OPTION_LABELS_DESC"
+            multiple="true"
+            layout="joomla.form.field.subform.repeatable-table"
+        >
+            <form>
+                <field
+                    name="key"
+                    type="text"
+                    label="COM_YSCBSUBS_SALESLIST_CONFIG_OPTION_KEY_LABEL"
+                    description="COM_YSCBSUBS_SALESLIST_CONFIG_OPTION_KEY_DESC"
+                />
+                <field
+                    name="label"
+                    type="text"
+                    label="COM_YSCBSUBS_SALESLIST_CONFIG_OPTION_LABEL_LABEL"
+                    description="COM_YSCBSUBS_SALESLIST_CONFIG_OPTION_LABEL_DESC"
+                />
+            </form>
+        </field>
+    </fieldset>
+
+    <fieldset name="permissions" label="JCONFIG_PERMISSIONS_LABEL" description="JCONFIG_PERMISSIONS_DESC">
+        <field
+            name="rules"
+            type="rules"
+            label="JCONFIG_PERMISSIONS_LABEL"
+            validate="rules"
+            filter="rules"
+            component="com_yscbsubs_saleslist"
+            section="component"
+        />
+    </fieldset>
+</config>
