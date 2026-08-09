@@ -21,6 +21,7 @@ use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\Model\BaseDatabaseModel;
 use Joomla\Database\ParameterType;
 use Joomla\Registry\Registry;
+use YakShaver\Component\YsCbSubsSalesList\Site\Helper\OptionsHelper;
 
 /**
  * Reads completed CBSubs merchandise sales for the plans and period a menu item names.
@@ -85,12 +86,16 @@ class SalesModel extends BaseDatabaseModel
                 $db->quoteName('m.integrations'),
                 $db->quoteName('p.name', 'plan_name'),
                 $db->quoteName('p.ordering', 'plan_ordering'),
+                $db->quoteName('p.integrations', 'plan_integrations'),
                 $db->quoteName('u.id', 'user_id'),
                 $db->quoteName('u.username'),
                 $db->quoteName('u.name', 'full_name'),
                 $db->quoteName('u.email'),
+                $db->quoteName('pi.artnum'),
+                'TRIM(' . $db->quoteName('pi.description') . ') AS ' . $db->quoteName('item_description'),
                 $db->quoteName('b.id', 'basket_id'),
                 $db->quoteName('b.payment_status'),
+                $db->quoteName('b.invoice'),
             ]
         )
             ->from($db->quoteName('#__cbsubs_merchandises', 'm'));
@@ -155,9 +160,8 @@ class SalesModel extends BaseDatabaseModel
                 ->bind(':to', $to, ParameterType::STRING);
         }
 
-        // The trailing `m.id` is not decoration: it makes the order total. The option
-        // helper derives column order from row order, so without a unique tiebreaker the
-        // table's columns could reorder between two runs over identical data.
+        // The trailing `m.id` is not decoration: it makes the order total. Plan ordering
+        // keeps each item's rows contiguous so the layout can group them in one pass.
         $query->order(
             [
                 $db->quoteName('p.ordering') . ' ASC',
@@ -177,6 +181,14 @@ class SalesModel extends BaseDatabaseModel
 
         foreach ($rows as $row) {
             $row->planoptions = $this->decodeOptions($row->integrations);
+            $row->optionlines = OptionsHelper::resolveOptionLines(
+                $row->planoptions,
+                $row->plan_integrations === null ? null : (string) $row->plan_integrations
+            );
+
+            // Plan definitions can be much larger than the chosen values. The layout
+            // receives only the resolved lines it needs, not the bulky source JSON.
+            unset($row->plan_integrations);
         }
 
         return $rows;

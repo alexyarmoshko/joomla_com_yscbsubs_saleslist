@@ -27,33 +27,6 @@
             <option value="1">JYES</option>
         </field>
 
-        <!--
-            Children are defined inline rather than in a separate form XML file: a
-            separate file would be another entry to remember in PACKAGE_FILES.
-        -->
-        <field
-            name="option_labels"
-            type="subform"
-            label="COM_YSCBSUBS_SALESLIST_CONFIG_OPTION_LABELS_LABEL"
-            description="COM_YSCBSUBS_SALESLIST_CONFIG_OPTION_LABELS_DESC"
-            multiple="true"
-            layout="joomla.form.field.subform.repeatable-table"
-        >
-            <form>
-                <field
-                    name="key"
-                    type="text"
-                    label="COM_YSCBSUBS_SALESLIST_CONFIG_OPTION_KEY_LABEL"
-                    description="COM_YSCBSUBS_SALESLIST_CONFIG_OPTION_KEY_DESC"
-                />
-                <field
-                    name="label"
-                    type="text"
-                    label="COM_YSCBSUBS_SALESLIST_CONFIG_OPTION_LABEL_LABEL"
-                    description="COM_YSCBSUBS_SALESLIST_CONFIG_OPTION_LABEL_DESC"
-                />
-            </form>
-        </field>
     </fieldset>
 
     <fieldset name="permissions" label="JCONFIG_PERMISSIONS_LABEL" description="JCONFIG_PERMISSIONS_DESC">

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * YakShaver CBSubs Sales List — plan option columns
+ * YakShaver CBSubs Sales List — report option and total helpers
  *
  * @package     YakShaver\Component\YsCbSubsSalesList
  * @subpackage  Site
@@ -16,118 +16,164 @@ namespace YakShaver\Component\YsCbSubsSalesList\Site\Helper;
 
 \defined('_JEXEC') or die;
 
-use Joomla\Registry\Registry;
-
 /**
- * Turns the option keys found in the sold rows into the report's option columns.
+ * Resolves sold option values for display and totals the report by currency.
  *
- * Option sets are not uniform, not even within one plan, so the report cannot have
- * fixed colour/size/logo columns — see docs/yscbsubs_saleslist_adr.md, "Decode plan
- * options in PHP, not in SQL".
+ * Option definitions are read as plain JSON rather than through CBSubs' object model,
+ * keeping this component independent of CBSubs internals while matching its invoices.
  */
 class OptionsHelper
 {
     /**
-     * The option columns to render, in order.
+     * Resolve one row's sold values against its plan's option definitions.
      *
-     * The union of keys across all rows, ordered by first appearance. That is
-     * deterministic only because the model's ORDER BY is total, so the two belong
-     * together: changing one without the other lets columns reorder between two runs
-     * over identical data.
+     * Defined options follow the plan's own order. Values left over after walking the
+     * definitions are historic or otherwise unknown to the plan and retain their order
+     * from the sold row.
      *
-     * @param   array     $rows    Row objects from SalesModel::getItems().
-     * @param   Registry  $params  The merged component and menu item parameters.
+     * @param   array    $planoptions          Option key to sold value.
+     * @param   ?string  $planIntegrationsJson  The plan's raw integrations JSON.
      *
-     * @return  array  Option key to display label.
+     * @return  array<int, array{title: string, label: string}>  Ordered display lines.
      */
-    public static function columns(array $rows, Registry $params): array
+    public static function resolveOptionLines(array $planoptions, ?string $planIntegrationsJson): array
     {
-        $overrides = self::labelOverrides($params);
-        $columns   = [];
+        $remaining   = $planoptions;
+        $optionLines = [];
+        $definitions = [];
+
+        if ($planIntegrationsJson !== null && trim($planIntegrationsJson) !== '') {
+            $decoded = json_decode($planIntegrationsJson, true);
+
+            if (\is_array($decoded) && isset($decoded['options_options']) && \is_array($decoded['options_options'])) {
+                $definitions = $decoded['options_options'];
+            }
+        }
+
+        // CBSubs may encode both this collection and its values collection as JSON
+        // objects with non-contiguous numeric keys, so neither is indexed by position.
+        foreach ((array) $definitions as $definition) {
+            if (!\is_array($definition) || !isset($definition['name']) || !\is_scalar($definition['name'])) {
+                continue;
+            }
+
+            $key = (string) $definition['name'];
+
+            if (!array_key_exists($key, $remaining)) {
+                continue;
+            }
+
+            $rawTitle = $definition['title'] ?? null;
+            $title    = \is_scalar($rawTitle) && (string) $rawTitle !== ''
+                ? (string) $rawTitle
+                : self::fallbackTitle($key);
+            $label    = self::resolveLabel((string) $remaining[$key], $definition['values'] ?? []);
+
+            $optionLines[] = ['title' => $title, 'label' => $label];
+
+            unset($remaining[$key]);
+        }
+
+        foreach ($remaining as $key => $label) {
+            $key = (string) $key;
+
+            if ($label === null || \is_array($label) || \is_object($label)) {
+                continue;
+            }
+
+            $optionLines[] = [
+                'title' => self::fallbackTitle($key),
+                'label' => (string) $label,
+            ];
+        }
+
+        return $optionLines;
+    }
+
+    /**
+     * Totals for each contiguous plan group and for the full report.
+     *
+     * A plan can contain more than one currency, so every subtotal is a currency map
+     * rather than a single number. Groups follow row order because the layout breaks
+     * whenever the plan name changes.
+     *
+     * @param   array  $rows  Row objects from SalesModel::getItems().
+     *
+     * @return  array{
+     *     groups: array<int, array{plan_name: string, currencies: array<string, float>}>,
+     *     grand: array<string, float>
+     * }
+     */
+    public static function totals(array $rows): array
+    {
+        $groups          = [];
+        $grand           = [];
+        $currentPlanName = null;
+        $groupIndex      = -1;
 
         foreach ($rows as $row) {
-            if (!isset($row->planoptions) || !\is_array($row->planoptions)) {
+            if (!\is_object($row)) {
                 continue;
             }
 
-            foreach (array_keys($row->planoptions) as $key) {
-                $key = (string) $key;
+            $planName = (string) ($row->plan_name ?? '');
 
-                if ($key === '' || isset($columns[$key])) {
-                    continue;
-                }
-
-                $columns[$key] = $overrides[$key] ?? ucfirst(str_replace('_', ' ', $key));
+            if ($groupIndex < 0 || $planName !== $currentPlanName) {
+                $groups[] = [
+                    'plan_name' => $planName,
+                    'currencies' => [],
+                ];
+                $groupIndex      = \count($groups) - 1;
+                $currentPlanName = $planName;
             }
+
+            $currency = (string) ($row->currency ?? '');
+            $amount   = (float) ($row->amount ?? 0);
+
+            $groups[$groupIndex]['currencies'][$currency] =
+                ($groups[$groupIndex]['currencies'][$currency] ?? 0.0) + $amount;
+            $grand[$currency] = ($grand[$currency] ?? 0.0) + $amount;
         }
 
-        return $columns;
+        return ['groups' => $groups, 'grand' => $grand];
     }
 
     /**
-     * One row's value for one option column.
+     * Resolve a sold value against one option definition's value collection.
      *
-     * @param   object  $row  A row object from SalesModel::getItems().
-     * @param   string  $key  The option key.
+     * @param   string  $soldValue  The value stored with the merchandise row.
+     * @param   mixed   $values     The definition's values collection.
      *
-     * @return  ?string  The sold value, or null when this row did not carry the option.
+     * @return  string  The configured label, or the raw sold value when none matches.
      */
-    public static function value(object $row, string $key): ?string
+    private static function resolveLabel(string $soldValue, $values): string
     {
-        if (!isset($row->planoptions) || !\is_array($row->planoptions)) {
-            return null;
+        foreach ((array) $values as $definition) {
+            if (!\is_array($definition) || !array_key_exists('value', $definition)) {
+                continue;
+            }
+
+            if (!\is_scalar($definition['value']) || (string) $definition['value'] !== $soldValue) {
+                continue;
+            }
+
+            $label = $definition['label'] ?? null;
+
+            return \is_scalar($label) ? (string) $label : $soldValue;
         }
 
-        if (!isset($row->planoptions[$key])) {
-            return null;
-        }
-
-        return (string) $row->planoptions[$key];
+        return $soldValue;
     }
 
     /**
-     * The administrator's option key to label map, if any.
+     * A readable title when the plan no longer defines an option key.
      *
-     * The `option_labels` subform arrives as a list of rows each carrying a `key` and a
-     * `label`, as either objects or arrays depending on how the Registry was built.
+     * @param   string  $key  The raw option key.
      *
-     * @param   Registry  $params  The merged component and menu item parameters.
-     *
-     * @return  array  Option key to label, skipping incomplete rows.
+     * @return  string
      */
-    private static function labelOverrides(Registry $params): array
+    private static function fallbackTitle(string $key): string
     {
-        $configured = $params->get('option_labels', []);
-
-        if (\is_object($configured)) {
-            $configured = get_object_vars($configured);
-        }
-
-        if (!\is_array($configured)) {
-            return [];
-        }
-
-        $overrides = [];
-
-        foreach ($configured as $entry) {
-            if (\is_object($entry)) {
-                $entry = get_object_vars($entry);
-            }
-
-            if (!\is_array($entry)) {
-                continue;
-            }
-
-            $key   = isset($entry['key']) ? trim((string) $entry['key']) : '';
-            $label = isset($entry['label']) ? trim((string) $entry['label']) : '';
-
-            if ($key === '' || $label === '') {
-                continue;
-            }
-
-            $overrides[$key] = $label;
-        }
-
-        return $overrides;
+        return ucfirst(str_replace('_', ' ', $key));
     }
 }

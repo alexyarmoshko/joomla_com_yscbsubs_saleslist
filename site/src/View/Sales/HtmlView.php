@@ -40,11 +40,11 @@ class HtmlView extends BaseHtmlView
     protected array $items = [];
 
     /**
-     * Option key to column label, in render order.
+     * Per-plan and grand totals, each accumulated by currency.
      *
      * @var  array
      */
-    protected array $optionColumns = [];
+    protected array $totals = ['groups' => [], 'grand' => []];
 
     /**
      * The merged component and menu item parameters.
@@ -111,9 +111,9 @@ class HtmlView extends BaseHtmlView
             $app->enqueueMessage($e->getMessage(), 'error');
         }
 
-        $this->optionColumns = OptionsHelper::columns($this->items, $this->params);
-        $this->showEmail     = (bool) $this->params->get('show_email', 0);
-        $this->periodLabel   = $this->buildPeriodLabel();
+        $this->totals      = OptionsHelper::totals($this->items);
+        $this->showEmail   = (bool) $this->params->get('show_email', 0);
+        $this->periodLabel = $this->buildPeriodLabel();
 
         $this->prepareDocument();
 
