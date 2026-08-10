@@ -6,7 +6,7 @@ on the
 
 ## 0.1.0
 
-**Release date:** unreleased
+**Release date:** 2026-08-10
 
 Initial release: a front-end report of completed CBSubs merchandise sales.
 
