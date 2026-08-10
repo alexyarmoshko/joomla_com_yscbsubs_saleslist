@@ -17,12 +17,10 @@ Initial release: a front-end report of completed CBSubs merchandise sales.
   menu links.
 - **Report of completed, paid sales.** Cancelled and refunded merchandise records, and
   records with no payment recorded, are excluded by the query rather than by a setting,
-  and the table's caption states the exclusion so nobody reconciles it against a bank
-  statement and concludes it is wrong.
-- **Option columns derived from the data.** Plan option sets are not uniform, not even
-  within one plan, so the columns are the union of the option keys actually present in
-  the result, ordered by first appearance. Column headings can be overridden per key in
-  the component's Options.
+  so they never appear in the report.
+- **Invoice-style item options.** Each sale's chosen options appear as labelled lines
+  beneath the item name, following the plan's option order while retaining historic or
+  otherwise unknown choices recorded with the sale.
 - **Access restricted by view access level.** The level named in the component's Options
   is enforced on every request, including URLs carrying no menu item id, which Joomla
   core does not cover on its own. Guests are redirected to the login form; logged-in
@@ -30,7 +28,6 @@ Initial release: a front-end report of completed CBSubs merchandise sales.
 - **Inclusive period boundaries.** Both dates on the menu item include the whole day
   named. Boundaries are computed in PHP as UTC and bound as parameters; the SQL never
   calls `NOW()`.
-- **Optional email address column,** off by default.
 - **Reproducible packaging.** Packages are built from an explicit file list with a
   deterministic packager, so a release can be rebuilt from its tag and still hash to the
   `sha256` its update descriptor claims.
