@@ -23,11 +23,6 @@
         <language tag="en-GB">en-GB/com_yscbsubs_saleslist.ini</language>
     </languages>
 
-    <media destination="com_yscbsubs_saleslist" folder="media">
-        <filename>joomla.asset.json</filename>
-        <folder>css</folder>
-    </media>
-
     <administration>
         <files folder="admin">
             <folder>services</folder>

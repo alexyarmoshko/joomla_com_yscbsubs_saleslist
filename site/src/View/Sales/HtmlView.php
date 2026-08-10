@@ -138,10 +138,6 @@ class HtmlView extends BaseHtmlView
         $this->itemId     = $app->getInput()->getInt('Itemid');
         $this->totals     = OptionsHelper::totals($this->items);
 
-        // Registered from media/joomla.asset.json, which SiteApplication adds to the web
-        // asset registry for whichever component is handling the request.
-        $app->getDocument()->getWebAssetManager()->useStyle('com_yscbsubs_saleslist.report');
-
         $this->prepareDocument();
 
         parent::display($tpl);

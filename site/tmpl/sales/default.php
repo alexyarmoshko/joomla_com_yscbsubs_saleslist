@@ -52,23 +52,30 @@ $clearUrl = Route::_('index.php?' . http_build_query([
         <?php endif; ?>
 
         <?php if ($this->filterForm !== null) : ?>
-            <div class="row align-items-end mb-3 com-yscbsubs-saleslist__filters">
-                <div class="col-12 col-lg-6">
-                    <?php echo $this->filterForm->renderField('plan_ids', 'filter'); ?>
+            <div class="com-yscbsubs-saleslist__filters mb-3">
+                <?php // The dates and the buttons are narrow enough to share one line, so
+                      // they take it and leave the whole of the next one to the plan
+                      // selector, whose chosen plans would otherwise wrap into a column. ?>
+                <div class="row align-items-end g-2">
+                    <div class="col-auto">
+                        <?php echo $this->filterForm->renderField('period_from', 'filter'); ?>
+                    </div>
+                    <div class="col-auto">
+                        <?php echo $this->filterForm->renderField('period_to', 'filter'); ?>
+                    </div>
+                    <div class="col-auto mb-3">
+                        <button type="submit" class="btn btn-primary">
+                            <?php echo $this->escape(Text::_('COM_YSCBSUBS_SALESLIST_FILTER_APPLY')); ?>
+                        </button>
+                        <a class="btn btn-secondary" href="<?php echo $clearUrl; ?>">
+                            <?php echo $this->escape(Text::_('JSEARCH_FILTER_CLEAR')); ?>
+                        </a>
+                    </div>
                 </div>
-                <div class="col-6 col-lg-2">
-                    <?php echo $this->filterForm->renderField('period_from', 'filter'); ?>
-                </div>
-                <div class="col-6 col-lg-2">
-                    <?php echo $this->filterForm->renderField('period_to', 'filter'); ?>
-                </div>
-                <div class="col-12 col-lg-2 mb-3">
-                    <button type="submit" class="btn btn-primary">
-                        <?php echo $this->escape(Text::_('COM_YSCBSUBS_SALESLIST_FILTER_APPLY')); ?>
-                    </button>
-                    <a class="btn btn-secondary" href="<?php echo $clearUrl; ?>">
-                        <?php echo $this->escape(Text::_('JSEARCH_FILTER_CLEAR')); ?>
-                    </a>
+                <div class="row">
+                    <div class="col-12">
+                        <?php echo $this->filterForm->renderField('plan_ids', 'filter'); ?>
+                    </div>
                 </div>
             </div>
         <?php endif; ?>

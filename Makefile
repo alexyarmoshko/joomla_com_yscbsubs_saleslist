@@ -24,8 +24,6 @@ PACKAGE_FILES := \
 	admin/services/provider.php \
 	admin/src/Controller/DisplayController.php \
 	admin/src/Extension/YsCbSubsSalesListComponent.php \
-	media/css/report.css \
-	media/joomla.asset.json \
 	site/forms/filter_sales.xml \
 	site/language/en-GB/com_yscbsubs_saleslist.ini \
 	site/src/Controller/DisplayController.php \
