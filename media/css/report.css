@@ -1,0 +1,45 @@
+/**
+ * YakShaver CBSubs Sales List - report styles
+ *
+ * (C) 2026 Yak Shaver https://www.kayakshaver.com
+ * License GNU General Public License version 2 or later; see LICENSE
+ */
+
+/**
+ * The subtotal rows, roughly half the darkness of the `table-dark` row that closes the
+ * report, so the three levels - sale, subtotal, total - are told apart at a glance.
+ *
+ * Bootstrap offers no mid-dark table variant: `table-dark` is the only dark one and every
+ * other contextual variant is a light tint. So this is set the way Bootstrap sets its own
+ * variants, through the table's custom properties rather than a plain `background-color`
+ * and `color`. Two things make that necessary rather than merely tidy.
+ *
+ * A striped table paints `--bs-table-accent-bg` over every cell with an inset box-shadow,
+ * which covers a background set on the row. Neutralising the striped background for these
+ * rows lets `--bs-table-bg` show through on every one of them, rather than on alternate
+ * ones.
+ *
+ * Bootstrap also sets the text colour of striped rows itself - `color` on the row in 5.2
+ * and earlier, `--bs-table-color-type` on the cells in 5.3 - from a
+ * `.table-striped > tbody > tr:nth-of-type(odd)` selector. That is two classes and two
+ * elements, so a single class here loses to it and only the rows that happen to fall on
+ * an even stripe come out white. The selector below carries three classes and two
+ * elements, which beats it; supplying the striped colour as well means the win does not
+ * depend on the specificity alone.
+ *
+ * The properties are set on the cells as well as the row because 5.3 reads them from the
+ * cell. `#495057` against white is about 8:1, so legibility does not depend on the site
+ * template's palette.
+ */
+
+.com-yscbsubs-saleslist .table > tbody > tr.com-yscbsubs-saleslist__subtotal,
+.com-yscbsubs-saleslist .table > tbody > tr.com-yscbsubs-saleslist__subtotal > * {
+    --bs-table-bg: #495057;
+    --bs-table-accent-bg: transparent;
+    --bs-table-striped-bg: transparent;
+    --bs-table-color: #fff;
+    --bs-table-color-type: #fff;
+    --bs-table-striped-color: #fff;
+
+    color: #fff;
+}

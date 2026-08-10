@@ -175,7 +175,7 @@ $clearUrl = Route::_('index.php?' . http_build_query([
                         </tr>
                         <?php if ($groupEnds) : ?>
                             <?php $group = $this->totals['groups'][$groupIndex] ?? ['count' => 0, 'currencies' => []]; ?>
-                            <tr class="table-secondary fw-semibold">
+                            <tr class="com-yscbsubs-saleslist__subtotal fw-semibold">
                                 <td colspan="<?php echo $leadColumnCount; ?>"></td>
                                 <td>
                                     <?php foreach ($group['currencies'] as $currency => $amount) : ?>
