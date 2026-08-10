@@ -4,7 +4,7 @@ Release notes for the YakShaver CBSubs Sales List component, newest first. Downl
 on the
 [releases page](https://github.com/alexyarmoshko/joomla_com_yscbsubs_saleslist/releases).
 
-## 1.0.0
+## 0.1.0
 
 **Release date:** unreleased
 
