@@ -1,0 +1,22 @@
+/**
+ * YakShaver CBSubs Sales List - report styles
+ *
+ * (C) 2026 Yak Shaver https://www.kayakshaver.com
+ * License GNU General Public License version 2 or later; see LICENSE
+ *
+ * Everything here exists because of the plan selector. Joomla's fancy select opens its
+ * option list as an absolutely positioned panel with `z-index: 1`, which loses to any
+ * positioned ancestor the site template happens to put around the report below it. The
+ * filter row is therefore given its own stacking order, above the table it opens over.
+ */
+
+.com-yscbsubs-saleslist__filters {
+    position: relative;
+    z-index: 3;
+}
+
+/* choices.js ships a 24px bottom margin of its own, which leaves the plan selector
+   sitting well above the baseline the date fields and the buttons share. */
+.com-yscbsubs-saleslist__filters .choices {
+    margin-bottom: 0;
+}

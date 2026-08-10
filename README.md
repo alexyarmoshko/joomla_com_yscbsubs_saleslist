@@ -1,13 +1,13 @@
 # YakShaver CBSubs Sales List
 
 A Joomla 5 site component that shows what has been bought through Community Builder
-Paid Subscriptions ("CBSubs") merchandise plans: which plan, which options the buyer
-chose, who bought it, what they paid, and when.
+Paid Subscriptions ("CBSubs") plans: which item, which options the buyer chose, who
+bought it, what they paid, and when.
 
 CBSubs' own listing lives in the administrator, needs an administrator login, shows
-every merchandise record ever sold with no useful filtering, and renders the buyer's
-chosen options as a raw blob. This component puts the same information on an ordinary
-front-end page, scoped by menu item and restricted to a view access level, so a trusted
+every record ever sold with no useful filtering, and renders the buyer's chosen options
+as a raw blob. This component puts the same information on an ordinary front-end page,
+scoped by menu item and restricted to a view access level, so a trusted
 non-administrator can read it.
 
 The report covers **completed, paid sales only**, and its plan picker offers **only
@@ -62,12 +62,11 @@ Joomla core enforces a menu item's Access level only when the request carries th
 matching `Itemid`; a request to `index.php?option=com_yscbsubs_saleslist&view=sales`
 with no `Itemid` passes core untouched, and this is what covers it.
 
-The same tab carries an optional email-address column, off by default, and an optional
-map from plan option keys to nicer column headings.
+The same tab carries an optional email-address column, off by default.
 
 ### 3. Create the menu item
 
-**Menus → (a restricted menu) → New**, Menu Item Type **Merchandise Sales List**. On
+**Menus → (a restricted menu) → New**, Menu Item Type **Sales List**. On
 the Options tab choose the plans and set the period; both dates are inclusive, and an
 empty one means unbounded on that side.
 
@@ -84,9 +83,12 @@ Granting a group access later means adding that group to the level under **Users
 Access Levels**. Nothing about the component changes.
 
 On the report page, viewers can narrow those configured plans and dates, clear the
-filters back to the menu-item defaults, page through the result, and sort each column
-within its plan group. Viewer input cannot add a plan or widen either date boundary.
-When a result spans pages, subtotals and the final total are explicitly page totals.
+filters back to the menu-item defaults, and page through the result. Viewer input cannot
+add a plan or widen either date boundary. Row order is fixed — plan order, then payment
+date — and columns are deliberately not sortable, because a reordered table would break
+the per-plan grouping the subtotals depend on. The subtotals and the final total count
+and sum **the rows currently on the page**, so on a result that spans pages they are
+page figures.
 
 ## Known behaviour worth knowing before it surprises you
 
@@ -99,14 +101,14 @@ Expect it, and re-pick the plans, or leave the old item alone.
 
 **Retired seasons are out of scope by construction.** Plans are normally unpublished
 rather than deleted, and the picker offers only published ones, so on a site with
-several past seasons most merchandise records cannot be reached at all. If that becomes
-a nuisance, the fix is to widen the picker's query — a decision to take deliberately,
-not a bug to patch around.
+several past seasons most sold records cannot be reached at all. If that becomes a
+nuisance, the fix is to widen the picker's query — a decision to take deliberately, not
+a bug to patch around.
 
-**Some records are excluded and the page says so.** Cancelled and refunded merchandise
-records, and records with no payment recorded against them, never appear at any setting.
-The table carries a caption stating this, so nobody reconciles it against a bank
-statement and concludes it is wrong.
+**Some records are excluded, silently.** Cancelled and refunded records, and records
+with no payment recorded against them, never appear at any setting. The page no longer
+states this, so anyone reconciling the report against a bank statement has to be told
+separately.
 
 ## Uninstalling
 

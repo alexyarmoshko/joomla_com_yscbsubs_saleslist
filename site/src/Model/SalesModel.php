@@ -51,21 +51,6 @@ class SalesModel extends ListModel
     private const PAYMENT_STATUS_COMPLETED = 'Completed';
 
     /**
-     * Database columns the viewer may sort within each plan group.
-     *
-     * @var  array<int, string>
-     */
-    private const SORT_COLUMNS = [
-        'u.name',
-        'u.email',
-        'pi.description',
-        'pi.artnum',
-        'm.amount',
-        'm.payment_date',
-        'b.invoice',
-    ];
-
-    /**
      * Constructor.
      *
      * @param   array                 $config   Model configuration.
@@ -74,10 +59,7 @@ class SalesModel extends ListModel
     public function __construct($config = [], ?MVCFactoryInterface $factory = null)
     {
         if (empty($config['filter_fields'])) {
-            $config['filter_fields'] = array_merge(
-                ['plan_ids', 'period_from', 'period_to'],
-                self::SORT_COLUMNS
-            );
+            $config['filter_fields'] = ['plan_ids', 'period_from', 'period_to'];
         }
 
         parent::__construct($config, $factory);
@@ -306,25 +288,14 @@ class SalesModel extends ListModel
                 ->bind(':to', $to, ParameterType::STRING);
         }
 
-        $orderColumn = (string) $this->getState('list.ordering', 'm.payment_date');
-        $orderDirection = strtoupper((string) $this->getState('list.direction', 'ASC'));
-
-        if (!\in_array($orderColumn, self::SORT_COLUMNS, true)) {
-            $orderColumn = 'm.payment_date';
-        }
-
-        if (!\in_array($orderDirection, ['ASC', 'DESC'], true)) {
-            $orderDirection = 'ASC';
-        }
-
-        // Plan order stays primary so the layout's contiguous groups remain valid.
-        // The viewer's selected column sorts only within each plan. The trailing id
-        // makes pagination stable when two rows share the same selected value.
+        // The order is fixed, and no request value reaches it. Plan order is primary so
+        // the layout's contiguous groups remain valid; the trailing id makes the order
+        // total, so pagination cannot show or skip a row twice.
         $query->order(
             [
                 $db->quoteName('p.ordering') . ' ASC',
                 $db->quoteName('p.name') . ' ASC',
-                $db->quoteName($orderColumn) . ' ' . $orderDirection,
+                $db->quoteName('m.payment_date') . ' ASC',
                 $db->quoteName('m.id') . ' ASC',
             ]
         );
@@ -335,7 +306,7 @@ class SalesModel extends ListModel
     /**
      * The current page of sales, with CBSubs option JSON resolved for display.
      *
-     * @return  array  Row objects, each carrying `planoptions` and `optionlines`.
+     * @return  array  Row objects, each carrying `item_name`, `planoptions` and `optionlines`.
      *
      * @throws  \InvalidArgumentException  When the effective period cannot be interpreted.
      */
@@ -348,6 +319,10 @@ class SalesModel extends ListModel
         }
 
         foreach ($rows as $row) {
+            $row->item_name   = $this->itemName(
+                (string) ($row->item_description ?? ''),
+                (string) ($row->plan_name ?? '')
+            );
             $row->planoptions = $this->decodeOptions($row->integrations);
             $row->optionlines = OptionsHelper::resolveOptionLines(
                 $row->planoptions,
@@ -363,7 +338,30 @@ class SalesModel extends ListModel
     }
 
     /**
-     * The merchandise plan ids the menu item names.
+     * The item's own name, without the buyer CBSubs appends to it.
+     *
+     * CBSubs writes the payment item's description as "<plan name> for <buyer>", using the
+     * buyer's name as it stood when the basket was created. The report already has a column
+     * for the buyer, so the suffix is noise here — but it is only removed when the
+     * description really does begin with the current plan name, so a description this does
+     * not recognise is shown whole rather than cut at a guess.
+     *
+     * @param   string  $description  The trimmed payment item description.
+     * @param   string  $planName     The plan's current name.
+     *
+     * @return  string
+     */
+    private function itemName(string $description, string $planName): string
+    {
+        if ($planName !== '' && str_starts_with($description, $planName . ' for ')) {
+            return $planName;
+        }
+
+        return $description;
+    }
+
+    /**
+     * The plan ids the menu item names.
      *
      * @param   Registry  $params  The merged component and menu item parameters.
      *

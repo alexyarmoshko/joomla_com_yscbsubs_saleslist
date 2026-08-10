@@ -20,7 +20,6 @@ use Joomla\CMS\Access\Exception\NotAllowed;
 use Joomla\CMS\Component\ComponentHelper;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Form\Form;
-use Joomla\CMS\HTML\HTMLHelper;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\MVC\View\GenericDataException;
 use Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
@@ -31,7 +30,7 @@ use Joomla\Registry\Registry;
 use YakShaver\Component\YsCbSubsSalesList\Site\Helper\OptionsHelper;
 
 /**
- * Renders the merchandise sales report.
+ * Renders the sales report.
  */
 class HtmlView extends BaseHtmlView
 {
@@ -64,20 +63,6 @@ class HtmlView extends BaseHtmlView
     protected Registry $state;
 
     /**
-     * Total filtered rows before pagination.
-     *
-     * @var  int
-     */
-    protected int $total = 0;
-
-    /**
-     * Whether the filtered result spans more than the current page.
-     *
-     * @var  bool
-     */
-    protected bool $isPaginated = false;
-
-    /**
      * Active menu item id, preserved by the GET filter form.
      *
      * @var  int
@@ -85,11 +70,11 @@ class HtmlView extends BaseHtmlView
     protected int $itemId = 0;
 
     /**
-     * Per-plan and grand totals, each accumulated by currency.
+     * Per-plan and overall totals, each accumulated by currency, with row counts.
      *
      * @var  array
      */
-    protected array $totals = ['groups' => [], 'grand' => []];
+    protected array $totals = ['groups' => [], 'grand' => [], 'count' => 0];
 
     /**
      * The merged component and menu item parameters.
@@ -111,13 +96,6 @@ class HtmlView extends BaseHtmlView
      * @var  bool
      */
     protected bool $periodRejected = false;
-
-    /**
-     * The configured period, phrased for the table caption.
-     *
-     * @var  string
-     */
-    protected string $periodLabel = '';
 
     /**
      * Execute and display a template script.
@@ -162,14 +140,15 @@ class HtmlView extends BaseHtmlView
             $app->enqueueMessage($e->getMessage(), 'error');
         }
 
-        $this->state       = $model->getState();
-        $this->filterForm  = $model->getFilterForm();
-        $this->total       = $this->pagination?->total ?? 0;
-        $this->isPaginated = $this->total > \count($this->items);
-        $this->itemId      = $app->getInput()->getInt('Itemid');
-        $this->totals      = OptionsHelper::totals($this->items);
-        $this->showEmail   = (bool) $this->params->get('show_email', 0);
-        $this->periodLabel = $this->buildPeriodLabel();
+        $this->state      = $model->getState();
+        $this->filterForm = $model->getFilterForm();
+        $this->itemId     = $app->getInput()->getInt('Itemid');
+        $this->totals     = OptionsHelper::totals($this->items);
+        $this->showEmail  = (bool) $this->params->get('show_email', 0);
+
+        // Registered from media/joomla.asset.json, which SiteApplication adds to the web
+        // asset registry for whichever component is handling the request.
+        $app->getDocument()->getWebAssetManager()->useStyle('com_yscbsubs_saleslist.report');
 
         $this->prepareDocument();
 
@@ -216,55 +195,6 @@ class HtmlView extends BaseHtmlView
         }
 
         throw new NotAllowed(Text::_('JERROR_ALERTNOAUTHOR'), 403);
-    }
-
-    /**
-     * The configured period as a phrase for the caption.
-     *
-     * Both boundaries are inclusive dates, and both are optional; an empty one means
-     * unbounded on that side.
-     *
-     * @return  string
-     */
-    private function buildPeriodLabel(): string
-    {
-        $from = $this->formatBoundary((string) $this->state->get('filter.period_from', ''));
-        $to   = $this->formatBoundary((string) $this->state->get('filter.period_to', ''));
-
-        if ($from !== '' && $to !== '') {
-            return Text::sprintf('COM_YSCBSUBS_SALESLIST_PERIOD_BETWEEN', $from, $to);
-        }
-
-        if ($from !== '') {
-            return Text::sprintf('COM_YSCBSUBS_SALESLIST_PERIOD_FROM', $from);
-        }
-
-        if ($to !== '') {
-            return Text::sprintf('COM_YSCBSUBS_SALESLIST_PERIOD_UNTIL', $to);
-        }
-
-        return Text::_('COM_YSCBSUBS_SALESLIST_PERIOD_ALL');
-    }
-
-    /**
-     * One boundary rendered in the site's date format, or an empty string.
-     *
-     * Anything that is not exactly what the `%Y-%m-%d` calendar field emits is treated as
-     * absent here; the model is what rejects it, and this must not throw a second time.
-     *
-     * @param   string  $date  The raw parameter value.
-     *
-     * @return  string
-     */
-    private function formatBoundary(string $date): string
-    {
-        $date = trim($date);
-
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
-            return '';
-        }
-
-        return HTMLHelper::_('date', $date . ' 00:00:00', Text::_('DATE_FORMAT_LC4'), 'UTC');
     }
 
     /**

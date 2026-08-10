@@ -25,6 +25,28 @@ namespace YakShaver\Component\YsCbSubsSalesList\Site\Helper;
 class OptionsHelper
 {
     /**
+     * Symbols for the currency codes CBSubs records, keyed by ISO 4217 code.
+     *
+     * Anything absent renders with the fallback symbol below, which is the reporting
+     * convention the report's owner asked for rather than a claim about the currency.
+     *
+     * @var  array<string, string>
+     */
+    private const CURRENCY_SYMBOLS = [
+        'EUR' => '€',
+        'GBP' => '£',
+        'USD' => '$',
+        'JPY' => '¥',
+    ];
+
+    /**
+     * The symbol used for any currency with no entry above.
+     *
+     * @var  string
+     */
+    private const CURRENCY_SYMBOL_FALLBACK = '$';
+
+    /**
      * Resolve one row's sold values against its plan's option definitions.
      *
      * Defined options follow the plan's own order. Values left over after walking the
@@ -94,20 +116,23 @@ class OptionsHelper
      * Totals for each contiguous plan group and for the full report.
      *
      * A plan can contain more than one currency, so every subtotal is a currency map
-     * rather than a single number. Groups follow row order because the layout breaks
-     * whenever the plan name changes.
+     * rather than a single number. The row count beside it is not per currency: it counts
+     * the lines the group put on the page. Groups follow row order because the layout
+     * breaks whenever the plan name changes.
      *
      * @param   array  $rows  Row objects from SalesModel::getItems().
      *
      * @return  array{
-     *     groups: array<int, array{plan_name: string, currencies: array<string, float>}>,
-     *     grand: array<string, float>
+     *     groups: array<int, array{plan_name: string, count: int, currencies: array<string, float>}>,
+     *     grand: array<string, float>,
+     *     count: int
      * }
      */
     public static function totals(array $rows): array
     {
         $groups          = [];
         $grand           = [];
+        $count           = 0;
         $currentPlanName = null;
         $groupIndex      = -1;
 
@@ -121,6 +146,7 @@ class OptionsHelper
             if ($groupIndex < 0 || $planName !== $currentPlanName) {
                 $groups[] = [
                     'plan_name' => $planName,
+                    'count' => 0,
                     'currencies' => [],
                 ];
                 $groupIndex      = \count($groups) - 1;
@@ -130,12 +156,29 @@ class OptionsHelper
             $currency = (string) ($row->currency ?? '');
             $amount   = (float) ($row->amount ?? 0);
 
+            $groups[$groupIndex]['count']++;
             $groups[$groupIndex]['currencies'][$currency] =
                 ($groups[$groupIndex]['currencies'][$currency] ?? 0.0) + $amount;
             $grand[$currency] = ($grand[$currency] ?? 0.0) + $amount;
+            $count++;
         }
 
-        return ['groups' => $groups, 'grand' => $grand];
+        return ['groups' => $groups, 'grand' => $grand, 'count' => $count];
+    }
+
+    /**
+     * One amount with its currency symbol in front of it.
+     *
+     * @param   float   $amount    The amount.
+     * @param   string  $currency  The ISO 4217 code stored with the sale.
+     *
+     * @return  string
+     */
+    public static function formatAmount(float $amount, string $currency): string
+    {
+        $symbol = self::CURRENCY_SYMBOLS[strtoupper(trim($currency))] ?? self::CURRENCY_SYMBOL_FALLBACK;
+
+        return $symbol . number_format($amount, 2);
     }
 
     /**
