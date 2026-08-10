@@ -6,6 +6,24 @@
  */
 
 /**
+ * An opaque page for the report to sit on.
+ *
+ * Bootstrap's table has no background of its own - `.table` sets
+ * `--bs-table-bg: transparent`, and striping is a 5% black wash over whatever is behind -
+ * so on a site with a background image the photo reads straight through the rows. Giving
+ * the component's own wrapper a background stops that once, for the filter bar and the
+ * table together, and leaves the striping to work as Bootstrap intends against it.
+ *
+ * The colour is the page's own background rather than a literal, so this follows the site
+ * template instead of asserting a colour of its own; `#fff` is the value Bootstrap itself
+ * gives that property, and is the fallback if a template drops it.
+ */
+
+.com-yscbsubs-saleslist {
+    background-color: var(--bs-body-bg, #fff);
+}
+
+/**
  * The subtotal rows, roughly half the darkness of the `table-dark` row that closes the
  * report, so the three levels - sale, subtotal, total - are told apart at a glance.
  *
