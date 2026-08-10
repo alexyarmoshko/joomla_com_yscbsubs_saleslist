@@ -212,7 +212,6 @@ class SalesModel extends ListModel
                 $db->quoteName('u.id', 'user_id'),
                 $db->quoteName('u.username'),
                 $db->quoteName('u.name', 'full_name'),
-                $db->quoteName('u.email'),
                 $db->quoteName('pi.artnum'),
                 'TRIM(' . $db->quoteName('pi.description') . ') AS ' . $db->quoteName('item_description'),
                 $db->quoteName('b.id', 'basket_id'),

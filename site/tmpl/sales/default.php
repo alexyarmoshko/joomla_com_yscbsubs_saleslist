@@ -22,11 +22,10 @@ use YakShaver\Component\YsCbSubsSalesList\Site\Helper\OptionsHelper;
 $dateFormat = Text::_('DATE_FORMAT_LC4');
 $noValue    = Text::_('COM_YSCBSUBS_SALESLIST_VALUE_NONE');
 
-// The cells to the left of Paid: Name, optionally Email, Item and Art. On a subtotal or
-// total row the count occupies the last of them, so it reads directly beside the amount,
-// and one spanning cell covers the rest.
-$labelColumnCount = $this->showEmail ? 4 : 3;
-$leadColumnCount  = $labelColumnCount - 1;
+// Name, Item and Art. are the cells to the left of Paid. On a subtotal or total row the
+// count occupies the last of them, so it reads directly beside the amount, and one
+// spanning cell covers the two before it.
+$leadColumnCount = 2;
 
 $clearUrl = Route::_('index.php?' . http_build_query([
     'option' => 'com_yscbsubs_saleslist',
@@ -88,11 +87,6 @@ $clearUrl = Route::_('index.php?' . http_build_query([
                         <th scope="col">
                             <?php echo $this->escape(Text::_('COM_YSCBSUBS_SALESLIST_HEADING_PERSON')); ?>
                         </th>
-                        <?php if ($this->showEmail) : ?>
-                            <th scope="col">
-                                <?php echo $this->escape(Text::_('COM_YSCBSUBS_SALESLIST_HEADING_EMAIL')); ?>
-                            </th>
-                        <?php endif; ?>
                         <th scope="col">
                             <?php echo $this->escape(Text::_('COM_YSCBSUBS_SALESLIST_HEADING_ITEM')); ?>
                         </th>
@@ -128,13 +122,6 @@ $clearUrl = Route::_('index.php?' . http_build_query([
                                         : Text::_('COM_YSCBSUBS_SALESLIST_USER_DELETED')
                                 ); ?>
                             </td>
-                            <?php if ($this->showEmail) : ?>
-                                <td>
-                                    <?php echo $this->escape(
-                                        (string) ($row->email ?? '') !== '' ? (string) $row->email : $noValue
-                                    ); ?>
-                                </td>
-                            <?php endif; ?>
                             <td>
                                 <div>
                                     <?php echo $this->escape(

@@ -55,14 +55,16 @@ Two things about that screen catch people out:
 ### 2. Set the component's Options
 
 **System → Global Configuration → YakShaver CBSubs Sales List → Options**, field
-"Access Level to view the report". Set it to the level chosen above.
+"Access Level". Set it to the level chosen above.
 
 This is the **floor**, enforced on every request however it arrives. It exists because
 Joomla core enforces a menu item's Access level only when the request carries the
 matching `Itemid`; a request to `index.php?option=com_yscbsubs_saleslist&view=sales`
 with no `Itemid` passes core untouched, and this is what covers it.
 
-The same tab carries an optional email-address column, off by default.
+That access level is the only setting the component has. Saving with **Save & Close**
+returns to Global Configuration: the component has no administrator screen of its own,
+because it owns no tables and there is nothing to manage.
 
 ### 3. Create the menu item
 

@@ -84,13 +84,6 @@ class HtmlView extends BaseHtmlView
     protected Registry $params;
 
     /**
-     * Whether the buyer's email address column is shown.
-     *
-     * @var  bool
-     */
-    protected bool $showEmail = false;
-
-    /**
      * Set when the configured period could not be interpreted; no table is rendered.
      *
      * @var  bool
@@ -144,7 +137,6 @@ class HtmlView extends BaseHtmlView
         $this->filterForm = $model->getFilterForm();
         $this->itemId     = $app->getInput()->getInt('Itemid');
         $this->totals     = OptionsHelper::totals($this->items);
-        $this->showEmail  = (bool) $this->params->get('show_email', 0);
 
         // Registered from media/joomla.asset.json, which SiteApplication adds to the web
         // asset registry for whichever component is handling the request.

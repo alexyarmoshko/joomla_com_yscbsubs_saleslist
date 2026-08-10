@@ -22,6 +22,7 @@ PACKAGE_FILES := \
 	admin/language/en-GB/com_yscbsubs_saleslist.ini \
 	admin/language/en-GB/com_yscbsubs_saleslist.sys.ini \
 	admin/services/provider.php \
+	admin/src/Controller/DisplayController.php \
 	admin/src/Extension/YsCbSubsSalesListComponent.php \
 	media/css/report.css \
 	media/joomla.asset.json \
