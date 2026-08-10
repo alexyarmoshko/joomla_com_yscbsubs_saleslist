@@ -53,17 +53,19 @@ $clearUrl = Route::_('index.php?' . http_build_query([
 
         <?php if ($this->filterForm !== null) : ?>
             <div class="com-yscbsubs-saleslist__filters mb-3">
-                <?php // The dates and the buttons are narrow enough to share one line, so
-                      // they take it and leave the whole of the next one to the plan
-                      // selector, whose chosen plans would otherwise wrap into a column. ?>
-                <div class="row align-items-end g-2">
-                    <div class="col-auto">
+                <?php // The dates and the buttons share one line and take only the width
+                      // they need, which leaves the whole of the next line to the plan
+                      // selector, whose chosen plans would otherwise wrap into a column.
+                      // The calendars carry size="10", the width of the Y-m-d they accept,
+                      // so nothing here has to be squeezed into a grid column to fit. ?>
+                <div class="d-flex flex-wrap align-items-end gap-3 mb-2">
+                    <div>
                         <?php echo $this->filterForm->renderField('period_from', 'filter'); ?>
                     </div>
-                    <div class="col-auto">
+                    <div>
                         <?php echo $this->filterForm->renderField('period_to', 'filter'); ?>
                     </div>
-                    <div class="col-auto mb-3">
+                    <div class="mb-3">
                         <button type="submit" class="btn btn-primary">
                             <?php echo $this->escape(Text::_('COM_YSCBSUBS_SALESLIST_FILTER_APPLY')); ?>
                         </button>

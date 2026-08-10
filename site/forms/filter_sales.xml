@@ -16,6 +16,7 @@
             format="%Y-%m-%d"
             showtime="false"
             filter="string"
+            size="10"
         />
 
         <field
@@ -25,6 +26,7 @@
             format="%Y-%m-%d"
             showtime="false"
             filter="string"
+            size="10"
         />
     </fields>
 </form>
