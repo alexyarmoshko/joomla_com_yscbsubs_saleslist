@@ -22,10 +22,11 @@ use YakShaver\Component\YsCbSubsSalesList\Site\Helper\OptionsHelper;
 $dateFormat = Text::_('DATE_FORMAT_LC4');
 $noValue    = Text::_('COM_YSCBSUBS_SALESLIST_VALUE_NONE');
 
-// Name, Item and Art. are the cells to the left of Paid. On a subtotal or total row the
-// count occupies the last of them, so it reads directly beside the amount, and one
-// spanning cell covers the two before it.
-$leadColumnCount = 2;
+// Name, Item and Art. are the three cells to the left of Paid; on a subtotal or total row
+// one cell spans all three, carrying the label where there is one. The count goes in the
+// last column of all, well away from the amount, so the two numbers cannot be read as a
+// single figure.
+$leadColumnCount = 3;
 
 $clearUrl = Route::_('index.php?' . http_build_query([
     'option' => 'com_yscbsubs_saleslist',
@@ -176,7 +177,6 @@ $clearUrl = Route::_('index.php?' . http_build_query([
                             <?php $group = $this->totals['groups'][$groupIndex] ?? ['count' => 0, 'currencies' => []]; ?>
                             <tr class="table-secondary fw-semibold">
                                 <td colspan="<?php echo $leadColumnCount; ?>"></td>
-                                <td class="text-end"><?php echo (int) $group['count']; ?></td>
                                 <td>
                                     <?php foreach ($group['currencies'] as $currency => $amount) : ?>
                                         <div>
@@ -186,7 +186,8 @@ $clearUrl = Route::_('index.php?' . http_build_query([
                                         </div>
                                     <?php endforeach; ?>
                                 </td>
-                                <td colspan="2"></td>
+                                <td></td>
+                                <td><?php echo (int) $group['count']; ?></td>
                             </tr>
                             <?php $groupIndex++; ?>
                         <?php endif; ?>
@@ -197,7 +198,6 @@ $clearUrl = Route::_('index.php?' . http_build_query([
                         <th scope="row" colspan="<?php echo $leadColumnCount; ?>">
                             <?php echo $this->escape(Text::_('COM_YSCBSUBS_SALESLIST_TOTAL')); ?>
                         </th>
-                        <td class="text-end"><?php echo (int) $this->totals['count']; ?></td>
                         <td>
                             <?php foreach ($this->totals['grand'] as $currency => $amount) : ?>
                                 <div>
@@ -207,7 +207,8 @@ $clearUrl = Route::_('index.php?' . http_build_query([
                                 </div>
                             <?php endforeach; ?>
                         </td>
-                        <td colspan="2"></td>
+                        <td></td>
+                        <td><?php echo (int) $this->totals['count']; ?></td>
                     </tr>
                 </tfoot>
             </table>
