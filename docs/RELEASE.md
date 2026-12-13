@@ -6,7 +6,7 @@ on the
 
 ## 0.2.0
 
-**Release date:** unreleased
+**Release date:** 2026-12-13
 
 Adds a subscription sales report and lets reports cover unpublished plans.
 
