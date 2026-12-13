@@ -26,14 +26,21 @@ PACKAGE_FILES := \
 	admin/src/Extension/YsCbSubsSalesListComponent.php \
 	media/css/report.css \
 	media/joomla.asset.json \
+	media/js/plans-field.js \
 	site/forms/filter_sales.xml \
+	site/forms/filter_subscriptions.xml \
 	site/language/en-GB/com_yscbsubs_saleslist.ini \
 	site/src/Controller/DisplayController.php \
+	site/src/Field/PlansField.php \
 	site/src/Helper/OptionsHelper.php \
 	site/src/Model/SalesModel.php \
+	site/src/Model/SubscriptionsModel.php \
 	site/src/View/Sales/HtmlView.php \
+	site/src/View/Subscriptions/HtmlView.php \
 	site/tmpl/sales/default.php \
-	site/tmpl/sales/default.xml
+	site/tmpl/sales/default.xml \
+	site/tmpl/subscriptions/default.php \
+	site/tmpl/subscriptions/default.xml
 
 JZIP ?= tools/jzip.php
 ZIP_LEVEL ?= 9

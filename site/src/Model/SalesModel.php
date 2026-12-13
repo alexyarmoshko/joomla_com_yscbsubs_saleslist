@@ -48,7 +48,14 @@ class SalesModel extends ListModel
      *
      * @var  string
      */
-    private const PAYMENT_STATUS_COMPLETED = 'Completed';
+    protected const PAYMENT_STATUS_COMPLETED = 'Completed';
+
+    /**
+     * The list query's plan id, amount and currency columns, in that order.
+     *
+     * @var  string[]
+     */
+    protected array $totalColumns = ['m.plan_id', 'm.amount', 'm.currency'];
 
     /**
      * Constructor.
@@ -287,13 +294,15 @@ class SalesModel extends ListModel
                 ->bind(':to', $to, ParameterType::STRING);
         }
 
-        // The order is fixed, and no request value reaches it. Plan order is primary so
-        // the layout's contiguous groups remain valid; the trailing id makes the order
+        // The order is fixed, and no request value reaches it. Plan order is primary, with
+        // the plan id keeping plans that share a name apart, so each subtotal's rows stay
+        // together; the trailing id makes the order
         // total, so pagination cannot show or skip a row twice.
         $query->order(
             [
                 $db->quoteName('p.ordering') . ' ASC',
                 $db->quoteName('p.name') . ' ASC',
+                $db->quoteName('m.plan_id') . ' ASC',
                 $db->quoteName('m.payment_date') . ' ASC',
                 $db->quoteName('m.id') . ' ASC',
             ]
@@ -318,22 +327,53 @@ class SalesModel extends ListModel
         }
 
         foreach ($rows as $row) {
-            $row->item_name   = $this->itemName(
-                (string) ($row->item_description ?? ''),
-                (string) ($row->plan_name ?? '')
-            );
-            $row->planoptions = $this->decodeOptions($row->integrations);
-            $row->optionlines = OptionsHelper::resolveOptionLines(
-                $row->planoptions,
-                $row->plan_integrations === null ? null : (string) $row->plan_integrations
-            );
-
-            // Plan definitions can be much larger than the chosen values. The layout
-            // receives only the resolved lines it needs, not the bulky source JSON.
-            unset($row->plan_integrations);
+            $this->prepareRow($row);
         }
 
         return $rows;
+    }
+
+    /**
+     * Subtotals and total for the whole filtered list, whichever page is shown.
+     *
+     * @return  array  As OptionsHelper::totals() returns it.
+     *
+     * @throws  \InvalidArgumentException  When the effective period cannot be interpreted.
+     */
+    public function getTotals(): array
+    {
+        $db    = $this->getDatabase();
+        $query = $this->getListQuery();
+
+        // Same joins, conditions and order as the list, but only the columns the sums need.
+        $query->clear('select')
+            ->select($db->quoteName($this->totalColumns, ['plan_id', 'amount', 'currency']));
+
+        return OptionsHelper::totals($db->setQuery($query)->loadObjectList());
+    }
+
+    /**
+     * Add what the layout needs to one row.
+     *
+     * @param   object  $row  The row, changed in place.
+     *
+     * @return  void
+     */
+    protected function prepareRow(object $row): void
+    {
+        $row->item_name   = $this->itemName(
+            (string) ($row->item_description ?? ''),
+            (string) ($row->plan_name ?? '')
+        );
+        $row->planoptions = $this->decodeOptions($row->integrations);
+        $row->optionlines = OptionsHelper::resolveOptionLines(
+            $row->planoptions,
+            $row->plan_integrations === null ? null : (string) $row->plan_integrations
+        );
+
+        // Plan definitions can be much larger than the chosen values. The layout
+        // receives only the resolved lines it needs, not the bulky source JSON.
+        unset($row->plan_integrations);
     }
 
     /**
@@ -450,7 +490,7 @@ class SalesModel extends ListModel
      *
      * @throws  \InvalidArgumentException  When a boundary cannot be parsed or the two are reversed.
      */
-    private function getPeriodBounds(): array
+    protected function getPeriodBounds(): array
     {
         $params      = Factory::getApplication()->getParams();
         $allowedFrom = trim((string) $params->get('period_from', ''));

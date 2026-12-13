@@ -27,13 +27,19 @@ use Joomla\CMS\Pagination\Pagination;
 use Joomla\CMS\Router\Route;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Registry\Registry;
-use YakShaver\Component\YsCbSubsSalesList\Site\Helper\OptionsHelper;
 
 /**
  * Renders the sales report.
  */
 class HtmlView extends BaseHtmlView
 {
+    /**
+     * Language key of the title used when the menu item sets none.
+     *
+     * @var  string
+     */
+    protected string $titleKey = 'COM_YSCBSUBS_SALESLIST_VIEW_SALES_TITLE';
+
     /**
      * The rows to display.
      *
@@ -70,7 +76,7 @@ class HtmlView extends BaseHtmlView
     protected int $itemId = 0;
 
     /**
-     * Per-plan and overall totals, each accumulated by currency, with row counts.
+     * Per-plan and overall totals for the whole list, not only the page shown.
      *
      * @var  array
      */
@@ -123,6 +129,7 @@ class HtmlView extends BaseHtmlView
             }
 
             $this->pagination = $model->getPagination();
+            $this->totals     = $model->getTotals();
         } catch (\InvalidArgumentException $e) {
             // A misconfigured period is an administrator's mistake, not a failure of the
             // page: say so and render no table rather than replacing the site with an
@@ -136,7 +143,6 @@ class HtmlView extends BaseHtmlView
         $this->state      = $model->getState();
         $this->filterForm = $model->getFilterForm();
         $this->itemId     = $app->getInput()->getInt('Itemid');
-        $this->totals     = OptionsHelper::totals($this->items);
 
         // Registered from media/joomla.asset.json, which SiteApplication adds to the web
         // asset registry for whichever component is handling the request.
@@ -200,7 +206,7 @@ class HtmlView extends BaseHtmlView
         $title = trim((string) $this->params->get('page_title', ''));
 
         if ($title === '') {
-            $title = Text::_('COM_YSCBSUBS_SALESLIST_VIEW_SALES_TITLE');
+            $title = Text::_($this->titleKey);
         }
 
         $this->setDocumentTitle($title);

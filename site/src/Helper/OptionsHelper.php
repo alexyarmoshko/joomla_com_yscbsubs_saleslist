@@ -117,40 +117,40 @@ class OptionsHelper
      *
      * A plan can contain more than one currency, so every subtotal is a currency map
      * rather than a single number. The row count beside it is not per currency: it counts
-     * the lines the group put on the page. Groups follow row order because the layout
-     * breaks whenever the plan name changes.
+     * the group's lines. Groups follow row order and are keyed by the position of their
+     * last row, which is where the layout prints the subtotal.
      *
-     * @param   array  $rows  Row objects from SalesModel::getItems().
+     * @param   array  $rows  Every row of the report in display order, each carrying
+     *                        `plan_id`, `amount` and `currency`.
      *
      * @return  array{
-     *     groups: array<int, array{plan_name: string, count: int, currencies: array<string, float>}>,
+     *     groups: array<int, array{count: int, currencies: array<string, float>}>,
      *     grand: array<string, float>,
      *     count: int
      * }
      */
     public static function totals(array $rows): array
     {
-        $groups          = [];
-        $grand           = [];
-        $count           = 0;
-        $currentPlanName = null;
-        $groupIndex      = -1;
+        $groups        = [];
+        $grand         = [];
+        $count         = 0;
+        $currentPlanId = null;
+        $groupIndex    = -1;
 
         foreach ($rows as $row) {
             if (!\is_object($row)) {
                 continue;
             }
 
-            $planName = (string) ($row->plan_name ?? '');
+            $planId = (int) $row->plan_id;
 
-            if ($groupIndex < 0 || $planName !== $currentPlanName) {
+            if ($planId !== $currentPlanId) {
                 $groups[] = [
-                    'plan_name' => $planName,
                     'count' => 0,
                     'currencies' => [],
                 ];
-                $groupIndex      = \count($groups) - 1;
-                $currentPlanName = $planName;
+                $groupIndex    = \count($groups) - 1;
+                $currentPlanId = $planId;
             }
 
             $currency = (string) ($row->currency ?? '');
@@ -163,7 +163,15 @@ class OptionsHelper
             $count++;
         }
 
-        return ['groups' => $groups, 'grand' => $grand, 'count' => $count];
+        $byLastRow = [];
+        $lastRow   = -1;
+
+        foreach ($groups as $group) {
+            $lastRow            += $group['count'];
+            $byLastRow[$lastRow] = $group;
+        }
+
+        return ['groups' => $byLastRow, 'grand' => $grand, 'count' => $count];
     }
 
     /**

@@ -10,10 +10,14 @@ as a raw blob. This component puts the same information on an ordinary front-end
 scoped by menu item and restricted to a view access level, so a trusted
 non-administrator can read it.
 
-The report covers **completed, paid sales only**, and its plan picker offers **only
-currently published plans**. It is an operational view of the season or campaign in
-progress — what has been ordered, in which sizes and colours — rather than a financial
+The report covers **completed, paid sales only**. Its plan picker offers published plans,
+and unpublished ones on request, so a report can cover the season in progress or a past
+one. It shows what has been ordered, in which sizes and colours, and is not a financial
 archive.
+
+There are two menu item types. **Sales List** covers merchandise plans. **Subscription
+Sales List** covers subscription plans, with one row for each new subscription, renewal or
+upgrade a member paid for.
 
 ## Requirements
 
@@ -70,7 +74,12 @@ because it owns no tables and there is nothing to manage.
 
 **Menus → (a restricted menu) → New**, Menu Item Type **Sales List**. On
 the Options tab choose the plans and set the period; both dates are inclusive, and an
-empty one means unbounded on that side.
+empty one means unbounded on that side. The list offers published plans only. Tick
+**Show unpublished** to add the others, for example for a report on a past season.
+
+For subscription plans, choose **Subscription Sales List** instead. Its settings are the
+same. Viewers get one more filter, **Type**, to show only new subscriptions, renewals or
+upgrades.
 
 Then set the item's **Access** field, on the right-hand panel, **to the same level
 chosen in step 1**. This is what hides the link from everyone else and what core checks
@@ -88,24 +97,25 @@ On the report page, viewers can narrow those configured plans and dates, clear t
 filters back to the menu-item defaults, and page through the result. Viewer input cannot
 add a plan or widen either date boundary. Row order is fixed — plan order, then payment
 date — and columns are deliberately not sortable, because a reordered table would break
-the per-plan grouping the subtotals depend on. The subtotals and the final total count
-and sum **the rows currently on the page**, so on a result that spans pages they are
-page figures.
+the per-plan grouping the subtotals depend on. The subtotals and the final total cover
+**the whole filtered list**, not only the page shown. A plan that runs over several pages
+has its subtotal once, after its last row, and the total appears once, at the end of the
+last page.
 
 ## Known behaviour worth knowing before it surprises you
 
-**Re-saving a menu item after its plans are unpublished silently empties its plan
-selection.** A menu item created now keeps working after its plans are retired, because
-Joomla stores the selected plan ids on the item and the query filters `m.plan_id`
-without consulting the plan's published state. But a form field can only offer options
-its query returns, so opening and saving that item after a rollover drops the selection.
-Expect it, and re-pick the plans, or leave the old item alone.
+**Unpublishing a plan does not remove it from a report.** Joomla stores the selected plan
+ids on the menu item, and the query filters on those ids without consulting the plan's
+published state. The plan stays selected when the menu item is edited and saved again,
+marked "(unpublished)".
 
-**Retired seasons are out of scope by construction.** Plans are normally unpublished
-rather than deleted, and the picker offers only published ones, so on a site with
-several past seasons most sold records cannot be reached at all. If that becomes a
-nuisance, the fix is to widen the picker's query — a decision to take deliberately, not
-a bug to patch around.
+**Automatic subscription renewals are not counted one by one.** When CBSubs charges a
+recurring payment, it updates the original payment basket instead of creating a new one.
+The Subscription Sales List then shows one row with the latest payment date. Renewals that
+members pay for themselves each have their own row.
+
+**Upgrades can be existing members.** CBSubs records a move from one plan to another as an
+upgrade, so after a change of plans the Renewal filter alone undercounts returning members.
 
 **Some records are excluded, silently.** Cancelled and refunded records, and records
 with no payment recorded against them, never appear at any setting. The page no longer

@@ -21,9 +21,9 @@ use Joomla\CMS\MVC\Controller\BaseController;
 /**
  * Default controller.
  *
- * Deliberately behaviourless: the milestone builds exactly one view class and no
- * controller tasks, so there is no second executable endpoint that could render report
- * data without passing the access check in HtmlView::display().
+ * Deliberately behaviourless: there are no controller tasks, and both report views run
+ * Sales\HtmlView::display(), so no endpoint can render report data without passing the
+ * access check there.
  */
 class DisplayController extends BaseController
 {

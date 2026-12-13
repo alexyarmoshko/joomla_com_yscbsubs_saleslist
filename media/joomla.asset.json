@@ -9,6 +9,15 @@
             "name": "com_yscbsubs_saleslist.report",
             "type": "style",
             "uri": "com_yscbsubs_saleslist/report.css"
+        },
+        {
+            "name": "com_yscbsubs_saleslist.plans-field",
+            "type": "script",
+            "uri": "com_yscbsubs_saleslist/plans-field.js",
+            "dependencies": ["core", "webcomponent.field-fancy-select"],
+            "attributes": {
+                "defer": true
+            }
         }
     ]
 }

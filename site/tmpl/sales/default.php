@@ -115,15 +115,8 @@ $clearUrl = Route::_('index.php?' . http_build_query([
                     </tr>
                 </thead>
                 <tbody>
-                    <?php $groupIndex = 0; ?>
+                    <?php $firstRow = (int) ($this->pagination->limitstart ?? 0); ?>
                     <?php foreach ($this->items as $index => $row) : ?>
-                        <?php
-                        $planName     = (string) ($row->plan_name ?? '');
-                        $nextPlanName = isset($this->items[$index + 1])
-                            ? (string) ($this->items[$index + 1]->plan_name ?? '')
-                            : null;
-                        $groupEnds    = $nextPlanName === null || $nextPlanName !== $planName;
-                        ?>
                         <tr>
                             <td>
                                 <?php echo $this->escape(
@@ -173,8 +166,10 @@ $clearUrl = Route::_('index.php?' . http_build_query([
                                 ); ?>
                             </td>
                         </tr>
-                        <?php if ($groupEnds) : ?>
-                            <?php $group = $this->totals['groups'][$groupIndex] ?? ['count' => 0, 'currencies' => []]; ?>
+                        <?php // Set only on a plan's last row, so a plan that runs on to the
+                              // next page gets its one subtotal there. ?>
+                        <?php $group = $this->totals['groups'][$firstRow + $index] ?? null; ?>
+                        <?php if ($group !== null) : ?>
                             <tr class="com-yscbsubs-saleslist__subtotal fw-semibold">
                                 <td colspan="<?php echo $leadColumnCount; ?>"></td>
                                 <td>
@@ -189,10 +184,11 @@ $clearUrl = Route::_('index.php?' . http_build_query([
                                 <td></td>
                                 <td><?php echo (int) $group['count']; ?></td>
                             </tr>
-                            <?php $groupIndex++; ?>
                         <?php endif; ?>
                     <?php endforeach; ?>
                 </tbody>
+                <?php // The total covers the whole list, so only the last page carries it. ?>
+                <?php if ($firstRow + \count($this->items) >= $this->totals['count']) : ?>
                 <tfoot>
                     <tr class="table-dark fw-bold">
                         <th scope="row" colspan="<?php echo $leadColumnCount; ?>">
@@ -211,6 +207,7 @@ $clearUrl = Route::_('index.php?' . http_build_query([
                         <td><?php echo (int) $this->totals['count']; ?></td>
                     </tr>
                 </tfoot>
+                <?php endif; ?>
             </table>
         </div>
         <?php if ($this->pagination !== null && $this->pagination->pagesTotal > 1) : ?>

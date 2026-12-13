@@ -5,27 +5,28 @@
     </layout>
 
     <fields name="params">
-        <fieldset name="basic" label="COM_YSCBSUBS_SALESLIST_FIELDSET_REPORT_OPTIONS">
-            <!--
-                Only currently published merchandise plans are offered. Retired plans are
-                typically unpublished rather than deleted, so a menu item created now keeps
-                working after a rollover — but re-saving it afterwards silently empties this
-                selection, because a form field can only offer options its query returns.
-                See README.md and docs/yscbsubs_saleslist_adr.md.
-            -->
+        <fieldset
+            name="basic"
+            label="COM_YSCBSUBS_SALESLIST_FIELDSET_REPORT_OPTIONS"
+            addfieldprefix="YakShaver\Component\YsCbSubsSalesList\Site\Field"
+        >
+            <field
+                name="show_unpublished"
+                type="checkbox"
+                label="COM_YSCBSUBS_SALESLIST_FIELD_SHOW_UNPUBLISHED_LABEL"
+                description="COM_YSCBSUBS_SALESLIST_FIELD_SHOW_UNPUBLISHED_DESC"
+                filter="boolean"
+            />
+
             <field
                 name="plan_ids"
-                type="sql"
+                type="plans"
+                plan_type="merchandise"
                 label="COM_YSCBSUBS_SALESLIST_FIELD_PLANS_LABEL"
                 description="COM_YSCBSUBS_SALESLIST_FIELD_PLANS_DESC"
                 multiple="true"
                 layout="joomla.form.field.list-fancy-select"
                 required="true"
-                query="SELECT id AS value, name AS text FROM #__cbsubs_plans
-                        WHERE item_type = 'merchandise' AND published = 1
-                        ORDER BY ordering ASC"
-                key_field="value"
-                value_field="text"
             />
 
             <!--

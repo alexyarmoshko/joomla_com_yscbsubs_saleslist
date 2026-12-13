@@ -26,6 +26,7 @@
     <media destination="com_yscbsubs_saleslist" folder="media">
         <filename>joomla.asset.json</filename>
         <folder>css</folder>
+        <folder>js</folder>
     </media>
 
     <administration>

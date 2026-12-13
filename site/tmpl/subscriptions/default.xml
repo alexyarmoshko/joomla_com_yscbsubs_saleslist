@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<metadata>
+    <layout title="COM_YSCBSUBS_SALESLIST_VIEW_SUBSCRIPTIONS_TITLE" option="COM_YSCBSUBS_SALESLIST_VIEW_SUBSCRIPTIONS_OPTION">
+        <message><![CDATA[COM_YSCBSUBS_SALESLIST_VIEW_SUBSCRIPTIONS_DESC]]></message>
+    </layout>
+
+    <fields name="params">
+        <fieldset
+            name="basic"
+            label="COM_YSCBSUBS_SALESLIST_FIELDSET_REPORT_OPTIONS"
+            addfieldprefix="YakShaver\Component\YsCbSubsSalesList\Site\Field"
+        >
+            <field
+                name="show_unpublished"
+                type="checkbox"
+                label="COM_YSCBSUBS_SALESLIST_FIELD_SHOW_UNPUBLISHED_LABEL"
+                description="COM_YSCBSUBS_SALESLIST_FIELD_SHOW_UNPUBLISHED_DESC"
+                filter="boolean"
+            />
+
+            <field
+                name="plan_ids"
+                type="plans"
+                plan_type="usersubscription"
+                label="COM_YSCBSUBS_SALESLIST_FIELD_PLANS_LABEL"
+                description="COM_YSCBSUBS_SALESLIST_FIELD_PLANS_DESC"
+                multiple="true"
+                layout="joomla.form.field.list-fancy-select"
+                required="true"
+            />
+
+            <!--
+                Both boundaries are inclusive dates; an empty one means unbounded.
+
+                `translateformat` is deliberately NOT set. Setting it makes CalendarField
+                discard the explicit format below in favour of DATE_FORMAT_CALENDAR_DATE,
+                and store through DATE_FORMAT_FILTER_DATE — two translatable keys. The
+                model requires exactly `Y-m-d` and rejects anything else, so the stored
+                shape must not depend on what a language pack happens to define.
+            -->
+            <field
+                name="period_from"
+                type="calendar"
+                label="COM_YSCBSUBS_SALESLIST_FIELD_PERIOD_FROM_LABEL"
+                description="COM_YSCBSUBS_SALESLIST_FIELD_PERIOD_FROM_DESC"
+                format="%Y-%m-%d"
+                showtime="false"
+                filter="string"
+            />
+
+            <field
+                name="period_to"
+                type="calendar"
+                label="COM_YSCBSUBS_SALESLIST_FIELD_PERIOD_TO_LABEL"
+                description="COM_YSCBSUBS_SALESLIST_FIELD_PERIOD_TO_DESC"
+                format="%Y-%m-%d"
+                showtime="false"
+                filter="string"
+            />
+
+        </fieldset>
+    </fields>
+</metadata>
