@@ -30,9 +30,7 @@ use YakShaver\Component\YsCbSubsSalesList\Site\Helper\OptionsHelper;
  * Reads completed CBSubs merchandise sales for the plans and period a menu item names.
  *
  * Every row this model returns is a completed, paid sale. The two status conditions are
- * part of the query and are deliberately not parameters, so no caller can widen them —
- * see docs/yscbsubs_saleslist_adr.md, "Offer only published plans, and report only
- * completed sales".
+ * part of the query and are deliberately not parameters, so no caller can widen them.
  */
 class SalesModel extends ListModel
 {
@@ -197,8 +195,7 @@ class SalesModel extends ListModel
 
         // Both boundaries are computed here rather than in SQL: the database session
         // clock is not guaranteed to be the clock payment_date is stored on, so NOW()
-        // and friends would compare against a different timezone. See the ADR entry
-        // "Compare dates against UTC computed in PHP, never SQL NOW()".
+        // and friends would compare against a different timezone.
         [$from, $to] = $this->getPeriodBounds();
 
         $db    = $this->getDatabase();

@@ -4,6 +4,39 @@ Release notes for the YakShaver CBSubs Sales List component, newest first. Downl
 on the
 [releases page](https://github.com/alexyarmoshko/joomla_com_yscbsubs_saleslist/releases).
 
+## 0.2.0
+
+**Release date:** unreleased
+
+Adds a subscription sales report and lets reports cover unpublished plans.
+
+### Added
+
+- **Subscription Sales List menu item type.** Lists completed payments for subscription
+  plans, one row for each new subscription, renewal or upgrade a member paid for. Each row
+  shows the type and the date the subscription is valid to. Viewers can filter by type.
+- **Show unpublished checkbox.** The plan picker offers published plans by default. Tick
+  the box to choose unpublished ones too, for example for a report on a past season.
+
+### Changed
+
+- **Totals cover the whole list.** Subtotals and the total used to count only the rows on
+  the current page. Each plan's subtotal now covers the whole plan and appears once, after
+  its last row. The total appears once, at the end of the last page.
+- **Subtotals are kept per plan.** Plans that share a name no longer share a subtotal.
+
+### Fixed
+
+- **Saving a menu item after its plans were unpublished.** The plans were missing from the
+  picker, so Joomla refused to save the item. Plans already selected now stay selected,
+  marked "(unpublished)".
+- **Options page title.** It showed an untranslated language key.
+
+### Known limitation
+
+- Automatic recurring payments update the original CBSubs basket, so they appear in the
+  Subscription Sales List as one row with the latest payment date.
+
 ## 0.1.0
 
 **Release date:** 2026-08-10

@@ -6,7 +6,7 @@
             menu item's Access when the request carries the matching Itemid, so this must
             be set to the same level as every menu item pointing at the report.
             Renaming this field makes the view compare against no level and refuse
-            everyone - see docs/execution_plan.md, "Interfaces and Dependencies".
+            everyone.
         -->
         <field
             name="access"

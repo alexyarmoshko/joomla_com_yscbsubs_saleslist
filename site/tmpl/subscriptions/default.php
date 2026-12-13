@@ -215,8 +215,8 @@ $clearUrl = Route::_('index.php?' . http_build_query([
         <?php if ($this->pagination !== null && $this->pagination->pagesTotal > 1) : ?>
             <div class="com-yscbsubs-saleslist__pagination w-100">
                 <?php // The active template escapes Joomla's already XHTML-escaped link a
-                      // second time; see docs/project_findings.md. Normalising that one
-                      // sequence is a no-op once a template stops doing it. ?>
+                      // second time. Normalising that one sequence is a no-op once a
+                      // template stops doing it. ?>
                 <?php echo str_replace('&amp;amp;', '&amp;', $this->pagination->getPagesLinks()); ?>
             </div>
         <?php endif; ?>
