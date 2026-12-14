@@ -4,6 +4,29 @@ Release notes for the YakShaver CBSubs Sales List component, newest first. Downl
 on the
 [releases page](https://github.com/alexyarmoshko/joomla_com_yscbsubs_saleslist/releases).
 
+## 0.2.1
+
+**Release date:** 2026-12-14
+
+Makes the Subscription Sales List easier to read and lets viewers sort it.
+
+### Added
+
+- **Sorting in the Subscription Sales List.** Click Name or Date to sort the sales inside
+  each plan, and click again to reverse the order. Plans keep their own order.
+
+### Changed
+
+- **One section per plan in the Subscription Sales List.** The plan name is now a heading
+  above its sales and appears on the plan's total, instead of on every row. "Valid to" has
+  its own column, and dates no longer break over two lines. The last row is now called
+  "Grand total".
+
+### Fixed
+
+- **Apply goes to the first page, in both reports.** Clicking Apply on a later page used to
+  stay on that page of the new result.
+
 ## 0.2.0
 
 **Release date:** 2026-12-13

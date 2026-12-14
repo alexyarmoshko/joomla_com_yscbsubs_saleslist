@@ -79,7 +79,8 @@ empty one means unbounded on that side. The list offers published plans only. Ti
 
 For subscription plans, choose **Subscription Sales List** instead. Its settings are the
 same. Viewers get one more filter, **Type**, to show only new subscriptions, renewals or
-upgrades.
+upgrades. Each plan has its own section, with the plan name above its sales and on its
+total.
 
 Then set the item's **Access** field, on the right-hand panel, **to the same level
 chosen in step 1**. This is what hides the link from everyone else and what core checks
@@ -95,9 +96,10 @@ Access Levels**. Nothing about the component changes.
 
 On the report page, viewers can narrow those configured plans and dates, clear the
 filters back to the menu-item defaults, and page through the result. Viewer input cannot
-add a plan or widen either date boundary. Row order is fixed — plan order, then payment
-date — and columns are deliberately not sortable, because a reordered table would break
-the per-plan grouping the subtotals depend on. The subtotals and the final total cover
+add a plan or widen either date boundary. Rows are in plan order, then by payment date. The
+Sales List has no other order. In the Subscription Sales List, viewers can click **Name** or
+**Date** to sort the sales inside each plan. The plans stay in their own order, so a member
+who bought two plans appears under both. The subtotals and the final total cover
 **the whole filtered list**, not only the page shown. A plan that runs over several pages
 has its subtotal once, after its last row, and the total appears once, at the end of the
 last page.

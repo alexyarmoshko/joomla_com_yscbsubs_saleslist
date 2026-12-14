@@ -61,3 +61,22 @@
 
     color: #fff;
 }
+
+/**
+ * The row that names a plan and heads its sales, in the subscription sales report.
+ *
+ * A light tint, so it cannot be taken for the dark totals. Set on the cells and through the
+ * same custom properties as the subtotal rows above, for the same reasons.
+ */
+
+.com-yscbsubs-saleslist .table > tbody > tr.com-yscbsubs-saleslist__plan,
+.com-yscbsubs-saleslist .table > tbody > tr.com-yscbsubs-saleslist__plan > * {
+    --bs-table-bg: #dee2e6;
+    --bs-table-accent-bg: transparent;
+    --bs-table-striped-bg: transparent;
+    --bs-table-color: #212529;
+    --bs-table-color-type: #212529;
+    --bs-table-striped-color: #212529;
+
+    color: #212529;
+}

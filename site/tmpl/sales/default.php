@@ -48,6 +48,8 @@ $clearUrl = Route::_('index.php?' . http_build_query([
     >
         <input type="hidden" name="option" value="com_yscbsubs_saleslist">
         <input type="hidden" name="view" value="sales">
+        <?php // ListModel keeps the current page, so new filters must ask for the first one. ?>
+        <input type="hidden" name="limitstart" value="0">
         <?php if ($this->itemId > 0) : ?>
             <input type="hidden" name="Itemid" value="<?php echo $this->itemId; ?>">
         <?php endif; ?>

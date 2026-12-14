@@ -16,6 +16,7 @@ namespace YakShaver\Component\YsCbSubsSalesList\Site\Model;
 
 \defined('_JEXEC') or die;
 
+use Joomla\CMS\Factory;
 use Joomla\CMS\MVC\Factory\MVCFactoryInterface;
 use Joomla\Database\ParameterType;
 use Joomla\Database\QueryInterface;
@@ -41,6 +42,18 @@ class SubscriptionsModel extends SalesModel
     ];
 
     /**
+     * The orders a viewer may choose, as `list[fullordering]` values; the first is the default.
+     *
+     * @var  string[]
+     */
+    private const SORTS = [
+        'b.time_completed ASC',
+        'b.time_completed DESC',
+        'u.name ASC',
+        'u.name DESC',
+    ];
+
+    /**
      * The list query's plan id, amount and currency columns, in that order.
      *
      * @var  string[]
@@ -63,7 +76,7 @@ class SubscriptionsModel extends SalesModel
     }
 
     /**
-     * Populate list state, then drop a type filter CBSubs does not define.
+     * Populate list state, then drop a type CBSubs does not define and an unknown sort.
      *
      * @param   string  $ordering   Default ordering column.
      * @param   string  $direction  Default ordering direction.
@@ -77,6 +90,19 @@ class SubscriptionsModel extends SalesModel
         $reason = $this->state->get('filter.reason');
 
         $this->setState('filter.reason', \is_string($reason) && isset(self::REASONS[$reason]) ? $reason : '');
+
+        // Read as sent, not as core parsed it: core replaces only the invalid half of a pair.
+        $list = (array) Factory::getApplication()->getUserState($this->context . '.list', []);
+        $sort = $list['fullordering'] ?? null;
+
+        if (!\in_array($sort, self::SORTS, true)) {
+            $sort = self::SORTS[0];
+        }
+
+        [$column, $direction] = explode(' ', $sort);
+
+        $this->setState('list.ordering', $column);
+        $this->setState('list.direction', $direction);
     }
 
     /**
@@ -185,16 +211,30 @@ class SubscriptionsModel extends SalesModel
                 ->bind(':to', $to, ParameterType::STRING);
         }
 
-        // Fixed, as in the sales report: plan first, so each subtotal's rows stay together.
-        $query->order(
-            [
-                $db->quoteName('p.ordering') . ' ASC',
-                $db->quoteName('p.name') . ' ASC',
-                $db->quoteName('i.plan_id') . ' ASC',
-                $db->quoteName('b.time_completed') . ' ASC',
-                $db->quoteName('i.id') . ' ASC',
-            ]
-        );
+        // populateState() allows only the columns and directions in SORTS.
+        $column    = (string) $this->getState('list.ordering');
+        $direction = (string) $this->getState('list.direction');
+
+        // Plan first, whatever the viewer sorts by, so each plan's rows stay together.
+        $order = [
+            $db->quoteName('p.ordering') . ' ASC',
+            $db->quoteName('p.name') . ' ASC',
+            $db->quoteName('i.plan_id') . ' ASC',
+        ];
+
+        if ($column === 'u.name') {
+            // A deleted user has no name to sort by, so goes last in both directions.
+            $order[] = 'COALESCE(' . $db->quoteName('u.name') . ", '') = '' ASC";
+            $order[] = $db->quoteName('u.name') . ' ' . $direction;
+            $order[] = $db->quoteName('b.time_completed') . ' ASC';
+        } else {
+            $order[] = $db->quoteName('b.time_completed') . ' ' . $direction;
+        }
+
+        // The id makes the order total, so paging cannot show or skip a row twice.
+        $order[] = $db->quoteName('i.id') . ' ASC';
+
+        $query->order($order);
 
         return $query;
     }

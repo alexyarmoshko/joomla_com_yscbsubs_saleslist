@@ -5,10 +5,10 @@
         <description>Front-end report of completed CBSubs merchandise and subscription sales, scoped by menu-item parameters.</description>
         <element>com_yscbsubs_saleslist</element>
         <type>component</type>
-        <version>0.2.0</version>
+        <version>0.2.1</version>
         <client>administrator</client>
         <downloads>
-            <downloadurl type="full" format="zip">https://github.com/alexyarmoshko/joomla_com_yscbsubs_saleslist/releases/download/0.2.0/com_yscbsubs_saleslist-v0-2-0.zip</downloadurl>
+            <downloadurl type="full" format="zip">https://github.com/alexyarmoshko/joomla_com_yscbsubs_saleslist/releases/download/0.2.1/com_yscbsubs_saleslist-v0-2-1.zip</downloadurl>
         </downloads>
         <tags>
             <tag>stable</tag>
